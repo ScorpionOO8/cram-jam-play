@@ -1,0 +1,6 @@
+.result-draft{display:grid;min-width:0;gap:10px;grid-template-columns:minmax(0,1fr)}
+.result-draft [hidden]{display:none!important}
+.result-draft textarea.draft-manual{display:block;width:100%;min-width:0;min-height:0;box-sizing:border-box;resize:none;font:inherit;font-weight:700;font-size:16px;line-height:1.35;color:inherit;user-select:text;-webkit-user-select:text;touch-action:auto;border-radius:15px;background:var(--draft-field);border:1.5px solid var(--draft-line);padding:9px 12px;overscroll-behavior:contain}
+.result-draft button{min-height:48px;width:100%;font-size:18px}
+.result-draft p{text-align:center}
+.result-draft .draft-notice:empty{display:none}
