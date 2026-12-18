@@ -113,8 +113,8 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   const w=weekly?148:111;
   at(weekly?83:78,weekly?113:117,-.048,1,()=>{
     const tab=new Path2D();tab.roundRect(-w/2,-15,w,31,15.5);
-    x.save();x.translate(0,3.4);pen(tab,'#de7b3f',ink,2.2);x.restore();
-    pen(tab,'#ffd367',ink,2.2);word(subtitle,0,-.35,weekly?14.1:16.3,w-16,ink)
+    x.save();x.translate(0,3.4);pen(tab,'#de7b3f',ink,1.35);x.restore();
+    pen(tab,'#ffd367',ink,1.35);word(subtitle,0,-.35,weekly?14.1:16.3,w-16,ink)
   });
   const {hold,high,headphones}=hero(x);
   if(hold){
@@ -160,8 +160,8 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   // One clean lower panel. The name is the title. Only status and elapsed
   // time are compared. The separate replay label never goes on the shared PNG.
   const sheet='M-6 215 Q28 194 76 204 C145 217 197 205 251 211 Q326 217 366 197 L366 366 H-6Z';
-  x.save();x.translate(0,-6);pen(sheet,night?'#7ecdde':'#69d8ca',ink,2.3);x.restore();
-  pen(sheet,paper,ink,2.25);
+  x.save();x.translate(0,-6);pen(sheet,night?'#7ecdde':'#69d8ca',ink,1.4);x.restore();
+  pen(sheet,paper,ink,1.35);
   word(r.date,180,232,14.7,308,soft);
   word(r.name,180,264,29.6,319,bright);
   const sep=night?'#52688b':'#e7caab';
@@ -173,7 +173,7 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
     if(gold){
       drawCrown(x,0,-1,1.5,true)
     }else{
-      pen(symbol,null,ink,9);pen(symbol,null,'#58dca2',4.6)
+      pen(symbol,null,ink,7.4);pen(symbol,null,'#58dca2',4.6)
     }
   });
   word(r.score,u+18,317,gold?20.8:23.5,151,bright);
