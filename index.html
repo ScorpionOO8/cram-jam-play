@@ -71,6 +71,12 @@ function start(code){
   channel().then(function(c){info=c;return sealed(c)}).then(function(bytes){
     return unlock(code,info,bytes).then(function(html){
       keep(KEY,code);
+      // The game page replaces this one, so carry the home-screen icon and app settings over to it.
+      var tags='<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'+
+        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cram Jam">'+
+        '<link rel="apple-touch-icon" sizes="180x180" href="'+new URL('icon-180.png',location.href).href+'"><link rel="icon" href="'+new URL('icon-180.png',location.href).href+'">';
+      var top=html.indexOf('<head>');
+      if(top>=0)html=html.slice(0,top+6)+tags+html.slice(top+6);
       var at=html.lastIndexOf('</body>');
       html=at<0?html+watcher(info.build):html.slice(0,at)+watcher(info.build)+html.slice(at);
       document.open();document.write(html);document.close()
