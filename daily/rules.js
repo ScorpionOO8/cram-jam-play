@@ -77,7 +77,7 @@ export function readBoard(B,V) {
   const jars=B.jars.map(({p,count,around})=>{
     const free=around.filter(([c])=>!V[c]);
     const left=count-around.filter(([c,v])=>V[c]===v).length;
-    const bad=left<0||left>free.length;
+    const bad=left<0||(!B.calm&&left>free.length);
     if(bad)problems.push({why:'jar',pin:p});
     const fill=free.length&&(left===0||left===free.length) ? free.map(([c,v])=>[c,left?v:3-v]) : [];
     return {p,count,left,bad,free,fill};

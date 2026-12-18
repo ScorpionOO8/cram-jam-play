@@ -88,7 +88,7 @@ function lesson(node,complete){
   node.innerHTML='<p class="instruction" aria-live="polite"></p><div class="sample"><canvas width="592" height="592" aria-hidden="true"></canvas></div><p class="detail" id="lessonNote"></p>';
   const sample=node.querySelector('.sample'),instruction=node.querySelector('.instruction');
   const frame={mask:'1111',rim:'M-37 -9Q-37 -37 -9 -37H209Q237 -37 237 -9V209Q237 237 209 237H-9Q-37 237 -37 209Z'};
-  const B=makeBoard({width:2,jars:'0..2...2.',palette:0,artSeed:20261207},frame);
+  const B=makeBoard({width:2,calm:true,jars:'...2...20',palette:0,artSeed:20261207},frame);
   const run=new Run(B),board=new Drawing(B,sample.querySelector('canvas'),'');
   board.practice=true;
   board.resize(false);
@@ -104,21 +104,22 @@ function lesson(node,complete){
   };
   function draw(){
     const V=run.state.values;
-    const stage=!V[0]?0:V[0]!==2?1:V[2]!==1?2:V[3]!==2?3:!V[1]?4:V[1]===1?5:6;
+    const stage=!V[0]?0:V[0]!==2?1:V[2]!==1?2:!V[3]?3:V[3]!==2?4:!V[1]?5:V[1]===1?6:7;
     sample.querySelector('button')?.remove();
     board.set(run);
     const lines=[
       ['Who can help us eat all this jam? Let’s try tapping the glowing square.',''],
-      ['Oops, nothing to eat in that jar! Tap again to turn him toward the jam.',''],
+      ['Oops, he missed the jam! Tap again to turn him toward the jar.',''],
       ['Yum! 1 gulp of jam left in that jar. Tap the glowing square.',''],
-      ['One jar down! Tap the glowing square until he reaches the other jar.',''],
+      ['One jar down! Now tap the glowing square.',''],
+      ['Oops, nothing to eat in that jar! Tap again to turn him toward the jam.',''],
       ['Now tap the last square.',''],
       ['Oh no, that octopus is going loopy! Tap again to break him out.',''],
       [finish,recapText]
     ];
     instruction.textContent=lines[stage][0];
     text.textContent=lines[stage][1];
-    const spot=[[98,98,0,'Fill the top left square'],[98,98,0,'Flip the top left square'],[98,198,2,'Fill the bottom left square'],[198,198,3,'Tap the bottom right square until it reaches the jar'],[198,98,1,'Fill the last square'],[198,98,1,'Flip the last square']][stage];
+    const spot=[[98,98,0,'Fill the top left square'],[98,98,0,'Flip the top left square'],[98,198,2,'Fill the bottom left square'],[198,198,3,'Fill the bottom right square'],[198,198,3,'Flip the bottom right square'],[198,98,1,'Fill the last square'],[198,98,1,'Flip the last square']][stage];
     if(!spot)return complete(sample);
     ask(spot[0],spot[1],false,spot[3],()=>{run.tap(spot[2]);draw()});
     if(stage)node.querySelector('button')?.focus({preventScroll:true})
