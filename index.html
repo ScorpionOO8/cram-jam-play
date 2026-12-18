@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cram Jam">
+<meta name="theme-color" content="#393b68">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Cram Jam</title>
+<style>
+html,body{margin:0;height:100%;background:#393b68;color:#fff7e6;font:600 17px/1.4 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+img{width:96px;height:96px;border-radius:22px}
+form{display:none;flex-direction:column;gap:12px;width:min(300px,100%)}
+input,button{font:inherit;border-radius:14px;border:2px solid #23203f;padding:12px 14px;text-align:center}
+input{background:#fff7e6;color:#23203f}
+button{background:#ffcf3f;color:#23203f;box-shadow:0 4px 0 #c98a1b}
+#note{min-height:1.4em;opacity:.85}
+</style>
+</head>
+<body>
+<main>
+<img src="icon-180.png" alt="">
+<div id="note">Loading…</div>
+<form id="form"><input id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Play code" aria-label="Play code"><button>Open</button></form>
+</main>
+<script>
+// Fetches the newest locked build, opens it with the play code, then hands the whole page to the game.
+(function(){
+var note=document.getElementById('note'),form=document.getElementById('form'),input=document.getElementById('code');
+var KEY='cjplay.code',LAST='cjplay.last',enc=new TextEncoder();
+function say(t){note.textContent=t}
+function ask(t){say(t);form.style.display='flex';input.focus()}
+function saved(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
+function keep(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function channel(){
+  return fetch('channel.json?'+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(c){keep(LAST,JSON.stringify(c));return c})
+    .catch(function(){try{var c=JSON.parse(localStorage.getItem(LAST));if(c&&c.file)return c}catch(e){}throw new Error('offline')})
+}
+function sealed(c){
+  var open=window.caches?caches.open('cjplay'):Promise.reject();
+  return open.then(function(box){return box.match(c.file).then(function(hit){
+    if(hit)return hit.arrayBuffer();
+    return fetch(c.file).then(function(r){if(!r.ok)throw 0;var copy=r.clone();
+      return box.keys().then(function(old){return Promise.all(old.map(function(q){return box.delete(q)}))}).then(function(){return box.put(c.file,copy)}).then(function(){return r.arrayBuffer()})})
+  })}).catch(function(){return fetch(c.file).then(function(r){if(!r.ok)throw new Error('offline');return r.arrayBuffer()})})
+}
+function unlock(code,c,bytes){
+  return crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']).then(function(k){
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('cramjam-play-v1'),iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])
+  }).then(function(k){
+    var b=new Uint8Array(bytes);
+    return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode('cramjam-play:'+c.build)},k,b.slice(12))
+  }).then(function(plain){return new TextDecoder().decode(plain)})
+}
+function watcher(build){
+  // Runs inside the game page: when the app comes back to the front and a newer build is up, reload into it.
+  return '<script>(function(){var b='+JSON.stringify(build)+',busy=false;document.addEventListener("visibilitychange",function(){'+
+    'if(document.visibilityState!=="visible"||busy)return;busy=true;'+
+    'fetch("channel.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(c){if(c.build!==b)location.reload();busy=false}).catch(function(){busy=false})'+
+    '})})();<\/script>'
+}
+function start(code){
+  form.style.display='none';say('Loading…');
+  var info;
+  channel().then(function(c){info=c;return sealed(c)}).then(function(bytes){
+    return unlock(code,info,bytes).then(function(html){
+      keep(KEY,code);
+      var at=html.lastIndexOf('</body>');
+      html=at<0?html+watcher(info.build):html.slice(0,at)+watcher(info.build)+html.slice(at);
+      document.open();document.write(html);document.close()
+    },function(){ask(saved()===code?'The play code changed. Enter the new one.':'That code did not open the game. Try again.')})
+  }).catch(function(){say('Could not reach the game. Check the connection and reopen.')})
+}
+form.addEventListener('submit',function(e){e.preventDefault();var v=input.value.trim().toLowerCase().replace(/\s+/g,'-');if(v)start(v)});
+if(!window.crypto||!crypto.subtle){say('This page needs a secure connection.');return}
+var first=saved()||decodeURIComponent(location.hash.slice(1));
+if(location.hash)history.replaceState(null,'',location.pathname);
+if(first)start(first);else ask('Enter the play code.')
+})();
+</script>
+</body>
+</html>
