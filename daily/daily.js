@@ -1,0 +1,391 @@
+import {loadArt,decorate,json,dark} from './illustration.js?v=212';
+import {makeBoard,readBoard,hintFor,solve} from './rules.js';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=212';
+import {Controls} from './controls.js?v=212';
+import {introduction,tutorial} from './coach.js?v=212';
+import {share,prepare,picture,caption} from './share.js?v=212';
+
+const $=id=>document.getElementById(id);
+const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
+const prefix='cj.daily.web.1.',memory=new Map(),cache=new Map();
+let calendarDate=today(),shapes,active,controls,run;
+let sequence=0,loaded=false,saving=true,timer,noticeTimer,pendingAnswer,answer,visibleResult;
+const systemTheme=matchMedia('(prefers-color-scheme: dark)'),wide=matchMedia('(min-aspect-ratio: 1/1)');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function read(id){
+  if(saving)try{
+    const s=localStorage.getItem(prefix+id);
+    if(s)return JSON.parse(s);
+  }catch{}
+  return memory.get(id)
+}
+function write(id,value){
+  memory.set(id,value);
+  if(saving)try{localStorage.setItem(prefix+id,JSON.stringify(value))}catch{
+    saving=false;notify('Progress will last only until you close this page.',4600)
+  }
+}
+const storedPrefs=read('settings');
+const prefs={theme:'system',sound:true,warned:false,seenIntro:!!storedPrefs,...storedPrefs};
+function remember(){write('settings',prefs)}
+function firstVisit(archive){
+  if(prefs.seenIntro)return false;
+  // Saves from before the introduction already belong to returning players.
+  let returning=!!archive;
+  if(!returning&&saving)try{
+    returning=Object.keys(localStorage).some(k=>k.startsWith(prefix+'day=')||k.startsWith(prefix+'bonus='))
+  }catch{}
+  prefs.seenIntro=true;remember();
+  return !returning
+}
+
+// Dialog focus restoration can trigger :focus-visible even after a tap.
+document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-keyboard'),true);
+document.addEventListener('keydown',e=>{
+  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&['Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' '].includes(e.key)){
+    document.documentElement.setAttribute('data-keyboard','')
+  }
+},true);
+function notify(message,ms=2600) {
+  clearTimeout(noticeTimer);
+  $('snack').textContent=message;$('snack').hidden=!message;
+  if(message)noticeTimer=setTimeout(()=>{$('snack').hidden=true},ms)
+}
+function landscape(){
+  const scene=run?.B.scene??0;
+  $('country').style.backgroundImage='url("img/scene'+scene+Number(dark())+Number(wide.matches)+'.webp?v=126")';
+}
+function appearance(){
+  const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
+  document.documentElement.dataset.theme=night?'dark':'light';
+  document.querySelector('meta[name=theme-color]').content=night?'#253651':'#78bcca';
+  document.querySelectorAll('.wordmark').forEach(img=>img.src='img/logo'+(night?'-night':'')+'.png');
+  landscape();controls?.fit();
+}
+systemTheme.addEventListener('change',appearance);
+wide.addEventListener('change',landscape);
+appearance();
+
+let sound;
+function chime(notes=[440]){
+  if(!prefs.sound||document.hidden||!window.AudioContext)return;
+  try{
+    sound??=new AudioContext();if(sound.state==='suspended')sound.resume().catch(()=>{});
+    notes.forEach((hz,i)=>{
+      const t=sound.currentTime+.089*i,osc=sound.createOscillator(),gain=sound.createGain();
+      osc.type='sine';osc.frequency.value=hz;
+      gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.068,t+.01);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.38);
+      osc.connect(gain).connect(sound.destination);osc.start(t);osc.stop(t+.4)
+    })
+  }catch{}
+}
+function initial(){
+  const i=Math.max(0,Math.min(calendarDate,weeks*7-1));
+  return slot(clampWeek(i),i%7)
+}
+function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
+async function loadWeek(w){
+  if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
+  if(!cache.has(w)){
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=214';
+    cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
+  }
+  return cache.get(w)
+}
+// Keep first results. A saved move list belongs to a particular set of clues.
+const revisedJars=new Set([26, 31, 34, 42, 53, 82, 94, 100, 104, 121, 130, 144, 198, 208, 242, 258, 262, 285, 286, 289, 294, 303, 331, 343, 356, 373, 377, 387, 390, 438, 450, 458, 471, 487, 502, 587, 616, 623, 634, 639, 644, 649, 682, 691, 697, 725, 737, 756]);
+const revisedDays=new Set([26, 31, 34, 42, 53, 72, 82, 94, 100, 104, 121, 130, 136, 142, 144, 158, 170, 173, 198, 208, 209, 228, 240, 242, 254, 258, 262, 285, 286, 289, 294, 303, 317, 326, 331, 343, 356, 373, 377, 387, 390, 438, 450, 458, 471, 485, 487, 499, 502, 541, 543, 587, 616, 623, 634, 639, 644, 649, 655, 682, 691, 697, 725, 737, 740, 751, 753, 756]);
+function save(){
+  if(!active||!run||!run.moved&&!run.done)return;
+  // Two open tabs must never replace a first finish or remove a crown.
+  const old=read(active.id);
+  if(old?.record){
+    run.record=old.record;
+    if(old.gold){run.gold=true;run.earned=false}
+  }
+  const data=run.archived;
+  if(data.progress)data.progress.revision=214;
+  // Show a completed board behind the result without starting a timed replay.
+  if(run.done)data.completed=run.state.values;
+  write(active.id,data)
+}
+let lastTick=null;
+function tick(){
+  const now=performance.now();
+  if(run&&lastTick!==null&&!run.done)run.clock+=Math.max(0,now-lastTick);
+  lastTick=run&&!run.done&&!document.hidden&&!sheet.open&&!result.open?now:null
+}
+function pause(){
+  tick();controls?.pause(document.hidden||sheet.open||result.open)
+}
+// A sleeping tab can receive an input before its midnight timer fires.
+for(const evt of ['pointerdown','pointerup','keydown','click'])document.addEventListener(evt,e=>{
+  if(renew()){e.preventDefault();e.stopImmediatePropagation();return}
+  if(evt!=='pointerdown')tick()
+},true);
+document.addEventListener('visibilitychange',()=>{
+  pause();if(document.hidden)save();else renew()
+});
+window.addEventListener('pagehide',()=>{tick();save();lastTick=null});
+window.addEventListener('pageshow',()=>{pause();renew()});
+function renew(){
+  const day=today();
+  if(!loaded||day===calendarDate)return false;
+  calendarDate=day;
+  cache.clear();
+  enter();
+  return true
+}
+// Use local midnight even when the clocks change during the night.
+function untilMidnight(){
+  const now=new Date(),next=new Date(now);
+  return next.setHours(24,0,0,0)-now.getTime()
+}
+function scheduleMidnight(){
+  setTimeout(()=>{renew();scheduleMidnight()},Math.max(1,untilMidnight()))
+}
+scheduleMidnight();
+window.addEventListener('focus',renew);
+setInterval(renew,30000);
+setInterval(()=>{if(run&&!run.done&&!document.hidden&&!sheet.open){tick();save()}},15000);
+
+function open(panel,title){
+  notify('');
+  $('sheet-title').textContent=title;sheet.dataset.panel=panel;
+  const node=$('content');node.replaceChildren();node.scrollTop=0;
+  if(!sheet.open)sheet.showModal();
+  $('sheet-title').tabIndex=-1;$('sheet-title').focus({preventScroll:true});
+  pause();
+  return node
+}
+$('close').onclick=()=>sheet.close();
+sheet.addEventListener('close',()=>{pause();if(!sheet.open)$('content').replaceChildren()});
+sheet.addEventListener('click',e=>{
+  if(e.target!==sheet)return;
+  const r=sheet.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()
+});
+function learn(){
+  tutorial(open('tutorial','How to play'),run.B,()=>sheet.close())
+}
+function options(){
+  const el=open('settings','Settings');
+  el.innerHTML='<h3>Appearance</h3><div class="pick" role="group" aria-label="Appearance"></div><button class="setting" role="switch">Sound effects<i aria-hidden="true"></i></button><p class="detail"></p>';
+  const group=el.querySelector('.pick');
+  const choose=()=>{for(const option of group.children)option.setAttribute('aria-pressed',option.value===prefs.theme)};
+  for(const name of ['System','Light','Dark']){
+    const b=document.createElement('button');b.textContent=name;b.value=name.toLowerCase();
+    b.onclick=()=>{prefs.theme=b.value;choose();appearance();remember()};group.append(b)
+  }
+  choose();
+  const audio=el.querySelector('.setting');
+  const refresh=()=>audio.setAttribute('aria-checked',prefs.sound);
+  audio.onclick=()=>{prefs.sound=!prefs.sound;refresh();remember();chime([523,659])};refresh();
+  el.querySelector('.detail').textContent=saving?'Progress and crowns stay in this browser. The full game has its own save.':'Your browser is blocking saves. Progress lasts until you close this page.'
+}
+for(const b of document.querySelectorAll('[data-open]')){
+  const start={tutorial:learn,settings:options};
+  b.onclick=start[b.dataset.open]
+}
+
+function leave(){
+  clearTimeout(timer);clearInterval(countdownTimer);tick();
+  if(!run?.done)save();
+  if(sheet.open)sheet.close();
+  if(result.open)result.close();
+  visibleResult=null;controls?.destroy();
+  active=run=controls=answer=null;lastTick=null;
+  pendingAnswer?.terminate();pendingAnswer=null;
+  notify('');$('hint').hidden=true;$('announce').textContent=''
+}
+
+function dismiss(){
+  $('hint').hidden=true;if(controls?.drawing.hint)controls.updateHint(null)
+}
+$('dismiss').onclick=dismiss;
+// Keep the disabled tools in place through the win animation and result.
+function toolbar(){
+  $('targets').inert=run.done;
+  $('undo').disabled=run.done||!run.cursor;$('redo').disabled=run.done||run.cursor===run.history.length-1;
+  $('clear').disabled=run.done||!run.state.used&&!run.state.values.some(Boolean);
+  $('clue').disabled=run.done||!!pendingAnswer
+}
+function changed(kind){
+  pendingAnswer?.terminate();pendingAnswer=null;
+  dismiss();notify('');toolbar();save();
+  if(run.done){
+    chime(run.finish.gold?[523,659,784,1047]:[523,659,784]);
+    timer=setTimeout(()=>results(active,run.archived,run),motion.matches?0:440)
+  }else{
+    chime(kind==='undo'?[329.63]:kind==='clear'?[293.66]:[[392,440,493.88,523.25,587.33,659.25][run.cursor%6]]);
+    if(run.view.complete&&run.view.problems.length)notify('Check the clues marked in red.')
+  }
+}
+for(const [name,n] of [['undo',-1],['redo',1],['clear',0]]){
+  $(name).onclick=()=>{
+    if(n?run.moveHistory(n):run.clear()){controls.drawing.fills=[];controls.sync();changed(name)}
+  }
+}
+function suggest(){
+  if(!run||run.done)return;
+  if(!answer){
+    const start=run;
+    const show=solution=>{
+      if(start!==run||run.done)return;
+      pendingAnswer?.terminate();pendingAnswer=null;answer=solution;
+      toolbar();
+      if(answer)suggest();else notify('Hint unavailable. Try again in a moment.')
+    };
+    const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
+    if(!window.Worker)return local();
+    try{
+      pendingAnswer=new Worker('hint-worker.js',{type:'module'});
+      const worker=pendingAnswer;
+      worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
+      worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
+      pendingAnswer.postMessage([run.B.jars.map(j=>[j.p,j.count]),run.B.mask,run.B.w,run.B.tags,run.B.hearts,run.B.holes,run.B.flies,run.B.clouds]);
+      toolbar()
+    }catch{local()}
+    return
+  }
+  const q=hintFor(run.B,run.state.values,answer);if(!q)return;
+  run.hint();save();toolbar();$('advice').textContent=q.text;$('hint').hidden=false;controls.updateHint(q)
+}
+$('clue').onclick=()=>{
+  if(prefs.warned||run.state.used)return suggest();
+  const el=open('hint','Use a hint?');
+  el.innerHTML='<p>You can still solve the puzzle. To earn a crown, finish without hints on a fresh try.</p><button class="gold">Show hint</button>';
+  el.querySelector('button').onclick=()=>{prefs.warned=true;remember();sheet.close();suggest()}
+};
+
+async function enter({redirected=false}={}){
+  const seq=++sequence;
+  leave();calendarDate=today();
+  const key=initial();
+  playfield.hidden=true;$('startup').hidden=false;
+  if(!available(key)){
+    document.querySelector('.loading').textContent=calendarDate<0?'Daily starts '+dateLabel(0)+'.':'No puzzle is scheduled for today.';
+    return
+  }
+  active=key;
+  const url=location.pathname+'?'+key.id;
+  history.replaceState(null,'',url);
+  document.title=shortDate(key)+' · Cram Jam Daily';
+  try{
+    const data=await loadWeek(key.w);if(seq!==sequence||renew())return;
+    const archive=read(key.id);
+    const revision=[43, 134, 248, 304, 337, 383, 407, 658, 673, 688, 702, 710, 730].includes(key.i)?214:[1,2,3,4,6].includes(key.i)?212:revisedJars.has(key.i)?211:revisedDays.has(key.i)?210:0;
+    if(archive?.progress&&!key.weekly&&(archive.progress.revision||0)<revision)
+      delete archive.progress;
+    const finished=archive?.record&&!archive.progress;
+    const spec=data[key.d],artSeed=+key.day.replaceAll('-','');
+    run=new Run(makeBoard({...spec,artSeed},shapes[spec.shape]),archive);landscape();
+    if(finished){
+      // Scores from the old calendar predate saved board layouts.
+      let values=archive.completed;
+      if(!Array.isArray(values)||values.length!==run.B.mask.length||!readBoard(run.B,values).won){
+        values=solve(run.B)
+      }
+      if(!values)throw new Error('Could not restore completed puzzle');
+      run.state.values=values;run.view=readBoard(run.B,values);
+      run.done=true;run.finish=archive.record;run.replay=false
+    }
+    if(redirected&&!finished)notify('This link opens today’s free puzzle.',3200);
+    $('puzzle-date').dateTime=key.day;
+    $('puzzle-date').textContent=dateLabel(key.i);
+    $('stage').setAttribute('aria-label','Daily puzzle, '+longDate(key));
+    $('startup').hidden=true;playfield.hidden=false;
+    controls=new Controls($('grid'),run.B,run,key.d===0?'party':'',changed,notify);
+    toolbar();
+    if(firstVisit(archive)){
+      introduction(open('intro','Jam time!'),run.B,()=>sheet.close());
+      return
+    }
+    pause();
+    if(finished){
+      $('announce').textContent=shortDate(key)+', completed.';
+      return results(key,archive)
+    }
+    $('announce').textContent=shortDate(key)+(archive?.progress?', resumed.':'.')+' Tap a square or a ready jar.'
+  }catch(e){if(seq===sequence)loadError()}
+}
+
+let countdownTimer;
+function updateCountdown(){
+  if(!result.open||document.hidden||renew())return;
+  const left=Math.ceil(untilMidnight()/1000);
+  $('countdown').textContent=[Math.floor(left/3600),Math.floor(left/60)%60,left%60]
+    .map(n=>String(n).padStart(2,'0')).join(':')
+}
+document.addEventListener('visibilitychange',updateCountdown);
+async function results(key,archive,now=null){
+  if(renew()||!available(key)||!archive?.record)return;
+  if(sheet.open)sheet.close();
+  const current=now?.finish||archive.record,first=archive.record,again=!!now?.replay;
+  const info=visibleResult={key,file:{record:first,first:again}};
+  $('first').hidden=!again;
+  $('first').textContent='First finish · '+(first.gold?'Crown earned':'Solved')+' · '+fmtTime(first.time);
+  $('card').replaceChildren();$('share').disabled=true;
+  $('share').setAttribute('aria-label',again?'Share your first result':'Share result');
+  const label=document.createElement('p');label.textContent=caption(key,current,again);label.className='resultText';$('card').append(label);
+  // Start on the result itself. Tab still focuses the first available action.
+  $('card').setAttribute('aria-label',label.textContent);
+  if(!result.open)result.showModal();
+  clearInterval(countdownTimer);
+  $('unlock').hidden=key.i+1>=weeks*7;
+  if(!$('unlock').hidden){
+    updateCountdown();
+    countdownTimer=setInterval(updateCountdown,1000)
+  }
+  $('card').focus({preventScroll:true});pause();
+  try{
+    const display=await picture(key,current,again);
+    if(visibleResult!==info)return;
+    $('card').replaceChildren(display);
+    const original=again?await picture(key,first):display;
+    if(visibleResult!==info)return;
+    Object.assign(info.file,await prepare(key,first,original))
+  }catch{}finally{if(visibleResult===info)$('share').disabled=false}
+}
+$('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
+$('get-app').onclick=()=>{
+  const panel=open('app','Coming soon');
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=189" alt=""><p>The full app will include 150 levels, Endless mode and weekly Bonus puzzles. Until then, a new Daily opens here at midnight.</p>'
+};
+// Older browsers may ignore closedby or send a non-cancelable close request.
+result.addEventListener('cancel',e=>e.preventDefault());
+result.addEventListener('close',()=>{
+  if(!result.open&&visibleResult&&run?.done&&!renew()){
+    result.showModal();
+    $('card').focus({preventScroll:true})
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(sheet.open||result.open||e.defaultPrevented)return;
+  if(run){
+    if(e.key==='Escape'&&!$('hint').hidden)dismiss()
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+  }
+});
+function route(){
+  calendarDate=today();
+  const key=parseLink(location.search);
+  return enter({redirected:key!==null&&!available(key)})
+}
+window.addEventListener('popstate',()=>{if(loaded)route()});
+function loadError(){
+  leave();$('startup').hidden=false;playfield.hidden=true;
+  const retry=document.createElement('button');retry.textContent='Try again';retry.className='gold';retry.onclick=()=>location.reload();
+  document.querySelector('.loading').textContent='Couldn’t load Daily. Check your connection.';
+  if(!$('startup').querySelector('button'))$('startup').append(retry)
+}
+async function start(){
+  try{
+    // Fetch today's puzzle alongside the board artwork.
+    calendarDate=today();
+    [shapes]=await Promise.all([json('shapes.json'),loadArt(),loadWeek(clampWeek(calendarDate))]);
+    decorate(document);loaded=true;await route()
+  }catch{loadError()}
+}
+start();
