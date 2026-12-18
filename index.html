@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cram Jam">
 <meta name="theme-color" content="#393b68">
 <meta name="robots" content="noindex">
@@ -73,7 +72,7 @@ function start(code){
       keep(KEY,code);
       // The game page replaces this one, so carry the home-screen icon and app settings over to it.
       var tags='<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'+
-        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cram Jam">'+
+        '<meta name="apple-mobile-web-app-title" content="Cram Jam">'+
         '<link rel="apple-touch-icon" sizes="180x180" href="'+new URL('icon-180.png',location.href).href+'"><link rel="icon" href="'+new URL('icon-180.png',location.href).href+'">';
       var top=html.indexOf('<head>');
       if(top>=0)html=html.slice(0,top+6)+tags+html.slice(top+6);
