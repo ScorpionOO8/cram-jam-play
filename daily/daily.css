@@ -264,9 +264,10 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
  :is([data-fit=compact],[data-fit=short]) #actions .icon{width:18px;height:18px}
 }
 
-/* The six buttons on the page share the board's thin ink outline, and so do their icons. */
-.game-head .circle,#actions button{border-width:1.34px}
-.game-head .circle .icon,#actions .icon{stroke-width:1.3}
-#actions .icon path[stroke-width="1.8"]{stroke-width:1.3}
-#actions .icon path[stroke-width="1.6"]{stroke-width:1.2}
+/* Every button shares the board's thin ink outline, and so do the icons and the switches. */
+button,a.action{border-width:1.34px}
+.icon{stroke-width:1.3}
+.icon path[stroke-width="1.8"]{stroke-width:1.3}
+.icon path[stroke-width="1.6"]{stroke-width:1.2}
+.setting i,.setting i:before{border-width:1.34px}
 #sheet[data-panel=intro] #content #lessonNote:empty,#practice .detail:empty{display:none}
