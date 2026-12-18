@@ -80,7 +80,6 @@ function start(code){
 form.addEventListener('submit',function(e){e.preventDefault();var v=input.value.trim().toLowerCase().replace(/\s+/g,'-');if(v)start(v)});
 if(!window.crypto||!crypto.subtle){say('This page needs a secure connection.');return}
 var first=saved()||decodeURIComponent(location.hash.slice(1));
-if(location.hash)history.replaceState(null,'',location.pathname);
 if(first)start(first);else ask('Enter the play code.')
 })();
 </script>
