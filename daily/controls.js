@@ -161,7 +161,7 @@ export class Controls {
       const j=this.run.view.jars.find(j=>j.p===q.pin);
       if(!j.fill.length){
         this.press(null);
-        this.tip(j.bad?'Check the arms around this jar.':j.free.length?'Not yet! '+(j.left===1?'1 more arm goes':j.left+' more arms go')+' here, but '+j.free.length+' squares are open. You choose which.':'All its squares are filled.');
+        this.tip(j.bad?'Check the arms around this jar.':j.free.length?'Not yet, there’s still more than one way to fill these squares.':'All its squares are filled.');
         return
       }
       this.perform(()=>{
