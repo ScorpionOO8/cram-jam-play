@@ -121,7 +121,11 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 .sample{margin:auto;width:min(100%,265px);display:grid;place-items:center;position:relative}
 .sample>canvas{width:100%;display:block}
 .sample button{position:absolute;min-height:0;border:none;background:none;box-shadow:none;padding:0}
-.sample button.sought{outline:4px solid #ffcd45;box-shadow:0 0 0 6px #31213f;border-radius:21%;animation:pulse 1.5s infinite}
+.sample button.sought{outline:1.5px solid rgba(190,246,244,.95);outline-offset:-3px;background:rgba(110,222,220,.3);box-shadow:0 0 11px 1px rgba(70,205,204,.85);border-radius:19%;transform:scale(.94);animation:soughtglow 1.5s ease-in-out infinite}
+@keyframes soughtglow{0%,100%{background:rgba(110,222,220,.2);box-shadow:0 0 7px 0 rgba(70,205,204,.6)}50%{background:rgba(110,222,220,.38);box-shadow:0 0 15px 2px rgba(70,205,204,1)}}
+.sample button.sought.filled{background:rgba(110,222,220,.07);animation-name:soughtglow2}
+@keyframes soughtglow2{0%,100%{box-shadow:0 0 7px 0 rgba(70,205,204,.6)}50%{box-shadow:0 0 15px 2px rgba(70,205,204,1)}}
+@media (prefers-reduced-motion:reduce){.sample button.sought{animation:none}}
 .sample button.jar{border-radius:50%}
 .lesson{display:grid;gap:12px}
 .lesson .instruction{min-height:2.92em;color:var(--ink)}
