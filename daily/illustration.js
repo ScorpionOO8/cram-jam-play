@@ -281,6 +281,7 @@ export class Drawing {
     if(selected?.c!=null)tint(selected.c,this.p.press);
     if(selected?.pin!=null)for(const [c] of r.jars.find(j=>j.p===selected.pin)?.fill||[])tint(c,this.p.press);
     if(H?.c!=null)tint(H.c,this.p.lit);
+    if(H?.pin!=null)for(const [c] of r.jars.find(j=>j.p===H.pin)?.fill||[])tint(c,this.p.lit);
     B.holes.forEach(([first,second],i)=>{
       // The pair shares one connected component, even before both ends are occupied.
       const owner=this.school.owners[r.at[first].arms[0]];
@@ -319,12 +320,10 @@ export class Drawing {
     if(H){
       const pulse=t?Math.sin(t/260)*1.5:0;
       if(H.pin!=null){
-        const [a,b]=this.point(H.pin);oval(x,a,b,35+pulse,35+pulse,'#ffdb4b26',ink,7);
-        oval(x,a,b,35+pulse,35+pulse,null,sun,4)
+        const [a,b]=this.point(H.pin);oval(x,a,b,36,36,'#6fe6cf24','#6fe6cf',3)
       }else{
         const [a,b]=this.center(H.c);
-        rounded(x,a-43,b-43,86,86,13,null,ink,6);
-        rounded(x,a-43,b-43,86,86,13,null,sun,3.5);
+        rounded(x,a-43,b-43,86,86,13,null,'#6fe6cf',3);
         if(!V[H.c])hintArm(x,this,H.c,H.v)
       }
     }

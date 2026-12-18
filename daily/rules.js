@@ -165,18 +165,18 @@ export function solve(B,initial=B.empty()) {
 }
 
 const reasons={
-  loop:'The other direction would make a loop.',
-  tags:'The other direction would give a tagged critter the wrong number of arms.',
-  hearts:'The other direction would cut off a pair of hearts.',
-  clouds:'The other direction would join two grumps.',
-  flies:'The other direction would send the light out the wrong way.',
-  jar:'The other direction would leave a jar with the wrong number of arms.',
-  chain:'Following the other direction leads to a dead end.'
+  loop:'The other way would send an octopus loopy.',
+  tags:'The other way would give a tagged octopus the wrong number of arms.',
+  hearts:'The other way would keep two sweethearts apart.',
+  clouds:'The other way would put two grumps on one octopus.',
+  flies:'The other way would send the light out the wrong door.',
+  jar:'The other way would leave a jar with too many bites or too few.',
+  chain:'The other way leads to a dead end.'
 };
 const lean=v=>v===1?'top left to bottom right':'top right to bottom left';
 export function hintFor(B,V,answer) {
   const wrong=B.cells.find(c=>V[c]&&V[c]!==answer[c]);
-  if(wrong!=null)return {c:wrong,v:answer[wrong],text:'This arm is facing the wrong way. Tap until it runs from '+lean(answer[wrong])+'.'};
+  if(wrong!=null)return {c:wrong,v:answer[wrong],text:'This square is turned the wrong way. Flip it.'};
   const view=readBoard(B,V),j=bestJar(view);
   if(j)return {pin:j.p,fill:j.fill,text:j.left
     ?'This jar is ready! Tap it to feed it to an octopus.'
@@ -184,5 +184,5 @@ export function hintFor(B,V,answer) {
   const q=probe(B,V,view);
   if(!q)return null;
   const c=q.c,v=answer[c];
-  return {c,v,text:'Draw from '+lean(v)+'. '+reasons[q.why||'chain']};
+  return {c,v,text:'Fill this square the way shown. '+reasons[q.why||'chain']};
 }
