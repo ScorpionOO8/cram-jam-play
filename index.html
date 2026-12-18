@@ -74,6 +74,13 @@ function start(code){
       var tags='<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'+
         '<meta name="apple-mobile-web-app-title" content="Cram Jam">'+
         '<link rel="apple-touch-icon" sizes="180x180" href="'+new URL('icon-180.png',location.href).href+'"><link rel="icon" href="'+new URL('icon-180.png',location.href).href+'">';
+      // ?full: draw under the status bar like the app. iOS then reports the page shorter than the screen, so size the game from the screen.
+      if(/[?&]full\b/.test(location.search)){
+        tags+='<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'+
+          '<script>window.__cjH=function(){var h=innerHeight;try{if(navigator.standalone&&innerHeight>innerWidth&&screen.height>h&&screen.height-h<90)h=screen.height}catch(e){}return h};<\/script>';
+        var size='var w=W.innerWidth,h=W.innerHeight,i=ins()';
+        if(html.split(size).length===2)html=html.replace(size,'var w=W.innerWidth,h=W.__cjH?W.__cjH():W.innerHeight,i=ins()')
+      }
       var top=html.indexOf('<head>');
       if(top>=0)html=html.slice(0,top+6)+tags+html.slice(top+6);
       var at=html.lastIndexOf('</body>');
