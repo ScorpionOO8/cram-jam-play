@@ -182,7 +182,7 @@ function options(){
   const audio=el.querySelector('.setting');
   const refresh=()=>audio.setAttribute('aria-checked',prefs.sound);
   audio.onclick=()=>{prefs.sound=!prefs.sound;refresh();remember();chime([523,659])};refresh();
-  el.querySelector('.detail').textContent=saving?'Progress and crowns stay in this browser. The full game has its own save.':'Your browser is blocking saves. Progress lasts until you close this page.'
+  el.querySelector('.detail').textContent=saving?'Progress stays in this browser. The full game has its own save.':'Your browser is blocking saves. Progress lasts until you close this page.'
 }
 for(const b of document.querySelectorAll('[data-open]')){
   const start={tutorial:learn,settings:options};

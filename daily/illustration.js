@@ -324,7 +324,8 @@ export class Drawing {
       }else{
         const [a,b]=this.center(H.c);
         rounded(x,a-43,b-43,86,86,13,null,'#6fe6cf',3);
-        if(!V[H.c])hintArm(x,this,H.c,H.v)
+        if(!V[H.c])hintArm(x,this,H.c,H.v);
+        if(H.ring!=null){const [u,w]=this.point(H.ring);oval(x,u,w,36,36,'#6fe6cf24','#6fe6cf',3)}
       }
     }
     const filling=this.drawFills(x,now);

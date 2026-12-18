@@ -178,9 +178,9 @@ export function hintFor(B,V,answer) {
   const wrong=B.cells.find(c=>V[c]&&V[c]!==answer[c]);
   if(wrong!=null)return {c:wrong,v:answer[wrong],text:'This square is turned the wrong way. Flip it.'};
   const view=readBoard(B,V),j=bestJar(view);
-  if(j)return {pin:j.p,fill:j.fill,text:j.left
-    ?'This jar is ready! Tap it to feed it to an octopus.'
-    :'Nothing left to eat! Tap to complete the adjacent '+(j.fill.length===1?'square.':'squares.')};
+  if(j&&j.fill.length)return {c:j.fill[0][0],v:j.fill[0][1],ring:j.p,text:j.left
+    ?'Still jam in this jar! Turn the marked square toward it.'
+    :'Nothing left to eat! Turn the marked square away.'};
   const q=probe(B,V,view);
   if(!q)return null;
   const c=q.c,v=answer[c];
