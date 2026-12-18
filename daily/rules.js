@@ -179,8 +179,8 @@ export function hintFor(B,V,answer) {
   if(wrong!=null)return {c:wrong,v:answer[wrong],text:'This arm is facing the wrong way. Tap until it runs from '+lean(answer[wrong])+'.'};
   const view=readBoard(B,V),j=bestJar(view);
   if(j)return {pin:j.p,fill:j.fill,text:j.left
-    ?'This jar is ready! Tap it to feed it to the octopi.'
-    :'No more arms go in this jar. Tap it to fill the remaining squares facing away.'};
+    ?'This jar is ready! Tap it to feed it to an octopus.'
+    :'Nothing left to eat! Tap to complete the adjacent '+(j.fill.length===1?'square.':'squares.')};
   const q=probe(B,V,view);
   if(!q)return null;
   const c=q.c,v=answer[c];
