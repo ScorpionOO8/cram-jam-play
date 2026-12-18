@@ -88,7 +88,7 @@ function lesson(node,complete){
   node.innerHTML='<p class="instruction" aria-live="polite"></p><div class="sample"><canvas width="592" height="592" aria-hidden="true"></canvas></div><p class="detail" id="lessonNote"></p>';
   const sample=node.querySelector('.sample'),instruction=node.querySelector('.instruction');
   const frame={mask:'1111',rim:'M-37 -9Q-37 -37 -9 -37H209Q237 -37 237 -9V209Q237 237 209 237H-9Q-37 237 -37 209Z'};
-  const B=makeBoard({width:2,calm:true,jars:'...2...20',palette:0,artSeed:20261207},frame);
+  const B=makeBoard({width:2,calm:true,jars:'...2....0',palette:0,artSeed:20261207},frame);
   const run=new Run(B),board=new Drawing(B,sample.querySelector('canvas'),'');
   board.practice=true;
   board.resize(false);
@@ -111,8 +111,8 @@ function lesson(node,complete){
       ['Who can help us eat all this jam? Let’s try tapping the glowing square.',''],
       ['Oops, he missed the jam! Tap again to turn him toward the jar.',''],
       ['Yum! 1 gulp of jam left in that jar. Tap the glowing square.',''],
-      ['One jar down! Now tap the glowing square.',''],
-      ['Oops, nothing to eat in that jar! Tap again to turn him toward the jam.',''],
+      ['That jar’s done! Now tap the glowing square.',''],
+      ['Oops, nothing to eat in that jar! Tap again to turn him away.',''],
       ['Now tap the last square.',''],
       ['Oh no, that octopus is going loopy! Tap again to break him out.',''],
       [finish,recapText]
