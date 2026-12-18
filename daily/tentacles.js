@@ -4,6 +4,7 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t;
 const red=['#ed3d61','#c4174e','#ff8195','#ffb1b8'];
+const badEmpty=new Image();badEmpty.src='img/jar-bad-empty.png';
 function blend(a,b,t){
   if(t>=1||a===b)return b;
   return a.map((s,i)=>{
@@ -403,7 +404,8 @@ export function jars(x,school,night,now,still){
     if(!home){
       x.rotate((j.p%2?1:-1)*Math.sin(2*pi*q)*settle*(j.bad?.16:.054));
       x.scale(1+.064*settle,1-.04*settle);
-      paint(x,j.bad?'bad'+f:'j'+f+j.count+j.left);
+      if(j.bad&&j.count===0&&badEmpty.complete&&badEmpty.naturalWidth)x.drawImage(badEmpty,f*134,0,134,185,-67/3,-89/3,134/3,185/3);
+      else paint(x,j.bad?'bad'+f:'j'+f+j.count+j.left);
     }else{
       const {h,layers}=home;
       x.save();
