@@ -108,9 +108,9 @@ function lesson(node,complete){
     sample.querySelector('button')?.remove();
     board.set(run);
     const lines=[
-      ['Somebody’s hungry! Tap the glowing square.',''],
+      ['Who’s going to eat that jam? Tap the glowing square.',''],
       ['Oops, he missed the jam! Tap again to turn him toward the jar.',''],
-      ['Yum! 1 bite left in that jar. Tap the glowing square.',''],
+      ['Yum! 1 gulp of jam left in that jar. Tap the glowing square.',''],
       ['One jar down! Tap the glowing square until he reaches the other jar.',''],
       ['Now tap the last square.',''],
       ['Oh no, that octopus is going loopy! Tap again to break him out.',''],
