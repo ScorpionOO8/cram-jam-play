@@ -5,8 +5,8 @@ import {Run} from './model.js?v=212';
 const rules=[
  ['heart0','Sweethearts','These two are sweethearts! Put both hearts on the same octopus.','hearts'],
  ['cloud','Grumps','No octopus wants two grumps. Keep them on separate octopi.','clouds'],
- ['hole0','Burrows','Matching burrows are one tunnel. A second way between them would send an octopus loopy.','holes'],
- ['tag5','Name tags','This octopus wants exactly as many arms as its tag says. Count branches too!','tags'],
+ ['hole0','Burrows','Matching burrows are one tunnel. An octopus can reach in one and pop out the other.','holes'],
+ ['tag5','Name tags','This octopus wants exactly as many arms as its tag says.','tags'],
  ['fly0','Fireflies','Help the firefly’s light bounce off the octopi to reach its flower.','flies'],
  ['crown','Crowns','Want a crown? Tap a ready jar, not its squares, and skip the hints.']
 ];
