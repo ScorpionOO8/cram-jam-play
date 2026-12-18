@@ -8,7 +8,7 @@ const rules=[
  ['hole0','Burrows','Matching burrows are one tunnel. A second way between them would send an octopus loopy.','holes'],
  ['tag5','Name tags','This octopus wants exactly as many arms as its tag says. Count branches too!','tags'],
  ['fly0','Fireflies','Help the firefly’s light bounce off the octopi to reach its flower.','flies'],
- ['crown','Crowns','Match or beat par without hints to earn a crown.']
+ ['crown','Crowns','Want a crown? Tap a ready jar, not its squares, and skip the hints.']
 ];
 function addRules(node,B,includeCrown){
   for(const [img,name,txt,mechanic] of rules){
