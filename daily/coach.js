@@ -122,6 +122,7 @@ function lesson(node,complete){
     const spot=[[98,98,0,'Fill the top left square'],[98,98,0,'Flip the top left square'],[98,198,2,'Fill the bottom left square'],[198,198,3,'Fill the bottom right square'],[198,198,3,'Flip the bottom right square'],[198,98,1,'Fill the last square'],[198,98,1,'Flip the last square']][stage];
     if(!spot)return complete(sample);
     ask(spot[0],spot[1],false,spot[3],()=>{run.tap(spot[2]);draw()});
+    if(V[spot[2]])sample.lastElementChild.classList.add('filled');
     if(stage)node.querySelector('button')?.focus({preventScroll:true})
   }
   draw();
