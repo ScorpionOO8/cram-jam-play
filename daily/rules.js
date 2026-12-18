@@ -170,7 +170,7 @@ const reasons={
   hearts:'The other way would keep two sweethearts apart.',
   clouds:'The other way would put two grumps on one octopus.',
   flies:'The other way would send the light out the wrong door.',
-  jar:'The other way would leave a jar with too many bites or too few.',
+  jar:'The other way would leave a jar with too many gulps or too few.',
   chain:'The other way leads to a dead end.'
 };
 const lean=v=>v===1?'top left to bottom right':'top right to bottom left';
