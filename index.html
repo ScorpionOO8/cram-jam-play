@@ -57,12 +57,44 @@ function unlock(code,c,bytes){
     return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode('cramjam-play:'+c.build)},k,b.slice(12))
   }).then(function(plain){return new TextDecoder().decode(plain)})
 }
-function watcher(build){
-  // Runs inside the game page: when the app comes back to the front and a newer build is up, reload into it.
-  return '<script>(function(){var b='+JSON.stringify(build)+',busy=false;document.addEventListener("visibilitychange",function(){'+
-    'if(document.visibilityState!=="visible"||busy)return;busy=true;'+
-    'fetch("channel.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(c){if(c.build!==b)location.reload();busy=false}).catch(function(){busy=false})'+
-    '})})();<\/script>'
+function tools(info){
+  // Runs inside the game page: shows the version in Settings and offers a restart when a newer build is up.
+  function run(info){
+    var d=document,label='v'+info.version+(info.round>1?'.'+info.round:''),ready=null,offered=0,busy=false,box=null;
+    function name(c){return 'v'+c.version+(c.round>1?'.'+c.round:'')}
+    function close(){if(box){box.remove();box=null}}
+    function show(text,restart){
+      close();box=d.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Cram Jam update');
+      box.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(35,32,63,.45);font:700 17px/1.35 -apple-system,system-ui,sans-serif';
+      var card=d.createElement('div');card.style.cssText='width:min(320px,100%);box-sizing:border-box;background:#fff7e6;color:#2b2545;border:3px solid #2b2545;border-radius:22px;box-shadow:0 6px 0 rgba(35,32,63,.35);padding:20px 18px 16px;text-align:center';
+      var p=d.createElement('div');p.textContent=text;p.style.cssText='margin-bottom:16px';card.appendChild(p);
+      function btn(word,primary,act){var b=d.createElement('button');b.textContent=word;
+        b.style.cssText='display:block;width:100%;margin-top:10px;font:inherit;color:#2b2545;border:3px solid #2b2545;border-radius:16px;padding:11px 12px;background:'+(primary?'#ffcf3f':'#fff7e6')+';box-shadow:0 4px 0 '+(primary?'#c98a1b':'#b9a98c');
+        b.onclick=act;card.appendChild(b);return b}
+      if(restart){btn('Restart and update',true,function(){location.reload()});btn('Later',false,close)}else btn('OK',true,close);
+      box.appendChild(card);d.body.appendChild(box)
+    }
+    function check(manual){
+      if(busy)return;busy=true;
+      fetch('channel.json?'+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(c){
+        busy=false;
+        if(c.build!==info.build){ready=c;mark();
+          if(manual||offered!==c.build){offered=c.build;show('Version '+name(c).slice(1)+' is ready. Restart the game now or update later from Settings. Your saved progress stays on this device.',true)}
+        }else if(manual)show('Version '+label.slice(1)+' is up to date.',false)
+      }).catch(function(){busy=false;if(manual)show('Couldn’t check for an update. Version '+label.slice(1)+' is still running.',false)})
+    }
+    var button=null;
+    function mark(){if(button)button.textContent=ready?'Update to '+name(ready)+' · now '+label:'Check for updates · '+label}
+    var find=setInterval(function(){
+      var f=d.getElementById('cjf'),g=null;try{g=f?f.contentDocument:d}catch(e){}
+      var anchor=g&&g.getElementById('svreset');if(!anchor)return;
+      clearInterval(find);if(g.getElementById('cj-update'))return;
+      button=g.createElement('button');button.className='sec';button.id='cj-update';button.onclick=function(){check(true)};mark();anchor.before(button)
+    },500);
+    d.addEventListener('visibilitychange',function(){if(d.visibilityState==='visible')check(false)});
+    setInterval(function(){if(d.visibilityState==='visible'&&!box)check(false)},60000)
+  }
+  return '<script>('+run.toString()+')('+JSON.stringify({build:info.build,version:info.version||0,round:info.round||1})+')<\/script>'
 }
 function start(code){
   form.style.display='none';say('Loading…');
@@ -84,7 +116,7 @@ function start(code){
       var top=html.indexOf('<head>');
       if(top>=0)html=html.slice(0,top+6)+tags+html.slice(top+6);
       var at=html.lastIndexOf('</body>');
-      html=at<0?html+watcher(info.build):html.slice(0,at)+watcher(info.build)+html.slice(at);
+      html=at<0?html+tools(info):html.slice(0,at)+tools(info)+html.slice(at);
       document.open();document.write(html);document.close()
     },function(){ask(saved()===code?'The play code changed. Enter the new one.':'That code did not open the game. Try again.')})
   }).catch(function(){say('Could not reach the game. Check the connection and reopen.')})
