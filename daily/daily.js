@@ -253,10 +253,7 @@ function suggest(){
   run.hint();save();toolbar();$('advice').textContent=q.text;$('hint').hidden=false;controls.updateHint(q)
 }
 $('clue').onclick=()=>{
-  if(prefs.warned||run.state.used)return suggest();
-  const el=open('hint','Use a hint?');
-  el.innerHTML='<p>You can still solve the puzzle. To earn a crown, finish without hints on a fresh try.</p><button class="gold">Show hint</button>';
-  el.querySelector('button').onclick=()=>{prefs.warned=true;remember();sheet.close();suggest()}
+  suggest()
 };
 
 async function enter({redirected=false}={}){

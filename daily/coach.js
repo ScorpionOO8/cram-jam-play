@@ -3,11 +3,11 @@ import {makeBoard} from './rules.js';
 import {Run} from './model.js?v=212';
 
 const rules=[
- ['heart0','Sweethearts','Join hearts of the same color with a path of arms.','hearts'],
- ['cloud','Grumps','Grumps need space. Keep them on separate critters.','clouds'],
- ['hole0','Burrows','Matching rings are already connected underground. A second path makes a loop.','holes'],
- ['tag5','Name tags','Match the critter’s arms to its tag. Count branches too!','tags'],
- ['fly0','Fireflies','Bounce the light off arms to reach the matching flower.','flies'],
+ ['heart0','Sweethearts','These two are sweethearts! Put both hearts on the same octopus.','hearts'],
+ ['cloud','Grumps','No octopus wants two grumps. Keep them on separate octopi.','clouds'],
+ ['hole0','Burrows','Matching burrows are one tunnel. A second way between them would send an octopus loopy.','holes'],
+ ['tag5','Name tags','This octopus wants exactly as many arms as its tag says. Count branches too!','tags'],
+ ['fly0','Fireflies','Help the firefly’s light bounce off the octopi to reach its flower.','flies'],
  ['crown','Crowns','Match or beat par without hints to earn a crown.']
 ];
 function addRules(node,B,includeCrown){
@@ -78,7 +78,7 @@ export function tutorial(node,daily,end){
     practice.append(go);go.focus({preventScroll:true})
   });
   const tips=document.createElement('details');
-  tips.innerHTML='<summary>Tap and swipe tips</summary><p>Tap to draw, flip, then clear an arm. Or swipe diagonally.</p><p>Need every open square around a jar? Tap the jar to finish it off.</p><p>Tap an empty jar to fill the open squares with arms pointing away.</p>';
+  tips.innerHTML='<summary>Tap and swipe tips</summary><p>Tap a square to fill it, flip it, then clear it. Or swipe diagonally.</p><p>Jar ready? Tap it to feed it to an octopus.</p><p>Nothing left to eat? Tap the jar to complete the adjacent squares.</p>';
   tips.ontoggle=()=>{if(tips.open)tips.scrollIntoView({block:'nearest'})};
   practice.append(tips);
   basics.onclick=()=>switchTo(false);
@@ -109,7 +109,7 @@ function lesson(node,complete){
     board.set(run);
     const lines=[
       ['Somebody’s hungry! Tap the jar marked 2.',''],
-      ['Yum! A jar marked 2 gets 2 arms. Now tap the glowing square.',''],
+      ['Yum! A jar marked 2 has 2 bites. Now tap the glowing square.',''],
       ['Now tap the last square.',''],
       ['Oh no, that octopus is going loopy! Tap again to break him out.',''],
       [finish,recapText]
@@ -117,8 +117,8 @@ function lesson(node,complete){
     instruction.textContent=lines[stage][0];
     text.textContent=lines[stage][1];
     if(stage===0)ask(48,148,true,'Tap the 2 jar',()=>{run.fill(3);draw()});
-    else if(stage===1)ask(198,98,false,'Draw an arm',()=>{run.tap(1);draw()});
-    else if(stage<4)ask(198,198,false,stage===2?'Draw the last arm':'Flip the last arm',()=>{run.tap(3,true);draw()});
+    else if(stage===1)ask(198,98,false,'Fill the square',()=>{run.tap(1);draw()});
+    else if(stage<4)ask(198,198,false,stage===2?'Fill the last square':'Flip the last square',()=>{run.tap(3,true);draw()});
     else return complete(sample);
     if(stage)node.querySelector('button')?.focus({preventScroll:true})
   }
