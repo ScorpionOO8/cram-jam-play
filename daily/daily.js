@@ -1,7 +1,7 @@
 import {loadArt,decorate,json,dark} from './illustration.js?v=212';
 import {makeBoard,readBoard,hintFor,solve} from './rules.js';
 import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=212';
-import {Controls} from './controls.js?v=212';
+import {Controls} from './controls.js?v=213';
 import {introduction,tutorial} from './coach.js?v=212';
 import {share,prepare,picture,caption} from './share.js?v=212';
 

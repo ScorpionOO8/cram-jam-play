@@ -139,7 +139,11 @@ export class Controls {
     if(!other){
       const px=Math.round(x),py=Math.round(y),pin=py*this.b.stride+px;
       const dist=Math.hypot(x-px,y-py);
-      if(px>=0&&px<=this.b.w&&py>=0&&py<=this.b.h&&this.buttons['pin'+pin]&&dist<(c<0?.41:.335))return {pin}
+      if(px>=0&&px<=this.b.w&&py>=0&&py<=this.b.h&&this.buttons['pin'+pin]){
+        // On squares of 80 px and up a jar answers only inside its own picture, as in the game.
+        const r=this.box.getBoundingClientRect(),sq=100*r.width/(this.drawing.width||1),dx=x-px,dy=y-py;
+        if(sq>=80?Math.abs(dx)<.185&&dy>-.235&&dy<.27:dist<(c<0?.41:.335))return {pin}
+      }
     }
     if(c>=0)return {c};
     return null
