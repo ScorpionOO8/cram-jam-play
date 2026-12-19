@@ -1,130 +1,119 @@
-import {Drawing,pieceCanvas} from './illustration.js?v=212';
-import {makeBoard} from './rules.js';
-import {Run} from './model.js?v=212';
+import {pieceCanvas} from './illustration.js?v=217';
 
-const rules=[
- ['heart0','Sweethearts','These two are sweethearts! Put both hearts on the same octopus.','hearts'],
- ['cloud','Grumps','No octopus wants two grumps. Keep them on separate octopi.','clouds'],
- ['hole0','Burrows','Matching burrows are one tunnel. An octopus can reach in one and pop out the other.','holes'],
- ['tag5','Name tags','This octopus wants exactly as many arms as its tag says.','tags'],
- ['fly0','Fireflies','Help the firefly’s light bounce off the octopi to reach its flower.','flies'],
- ['crown','Crowns','Want a crown? Tap a ready jar, not its squares, and skip the hints.']
+// The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
+// one line names it over the real board, as a Daily does in the game. How to play holds the same words.
+const RULES=['Fill every square.','Octopi eat jam and avoid empty jars.','Don’t let an octopus go loopy.'];
+const PIECES=[
+ ['flies','fly0','Fireflies','Guide the firefly’s light to its flower.'],
+ ['hearts','heart0','Sweethearts','Sweethearts share one octopus.'],
+ ['holes','hole0','Burrows','Matching burrows connect underground.'],
+ ['clouds','cloud','Grumps','Two grumps never share an octopus.'],
+ ['tags','tag3','Name tags','A name tag gives an octopus’s exact count.']
 ];
-function addRules(node,B,includeCrown){
-  for(const [img,name,txt,mechanic] of rules){
-    if(mechanic ? !B[mechanic].length : !includeCrown)continue;
-    const d=document.createElement('div');d.className='rule';
-    d.append(pieceCanvas(img,40));
-    const p=document.createElement('p');p.innerHTML='<strong>'+name+'</strong><br>'+txt;
-    d.append(p);node.append(d)
-  }
+const BASICS=[
+ ['jar22','Jar taps','Tap a jar if it’s ready.'],
+ ['crown','Crowns','Earn a crown by tapping sparingly and using no hints.']
+];
+export const dayPieces=B=>PIECES.filter(([k])=>B[k].length).map(([k])=>k);
+
+function rulesList(){
+  const ol=document.createElement('ol');ol.className='rules-list';
+  for(const t of RULES){const li=document.createElement('li');li.textContent=t;ol.append(li)}
+  return ol
 }
-function todaysRules(node,B,end){
-  addRules(node,B,true);
+function row(img,name,line){
+  const d=document.createElement('div');d.className='rule';
+  d.append(pieceCanvas(img,44));
+  const p=document.createElement('p');
+  const b=document.createElement('strong');b.textContent=name;
+  p.append(b,document.createElement('br'),line);
+  d.append(p);return d
+}
+// How to play: the game's Help page for one Daily. The rules, the two techniques, then today's pieces.
+export function tutorial(node,B){
+  node.append(rulesList());
+  for(const [img,name,line] of BASICS)node.append(row(img,name,line));
+  const today=PIECES.filter(([k])=>B[k].length);
+  if(today.length){
+    const h=document.createElement('h3');h.textContent='On today’s board';node.append(h);
+    for(const [,img,name,line] of today)node.append(row(img,name,line))
+  }
   const p=document.createElement('p');p.className='detail';
-  p.textContent='Your share card keeps your first result and time. A new puzzle arrives at local midnight.';node.append(p);
-  const go=document.createElement('button');
-  go.className='gold';go.textContent='Back to Daily';go.onclick=end;node.append(go)
+  p.textContent='Your share card keeps your first try. A new puzzle arrives at local midnight.';
+  node.append(p)
 }
-const finish='Not a drop left!';
-const recapText='Fill every square, eat all the jam, and don’t go loopy.';
-export function introduction(node,daily,end){
-  lesson(node,sample=>{
-    const title=node.closest('dialog').querySelector('h2');
-    title.textContent=finish;
-    const recap=document.createElement('p');
-    recap.textContent=recapText;
-    const extras=document.createElement('div');
-    extras.className='lesson';
-    addRules(extras,daily,false);
-    sample.classList.add('solved-sample');
-    node.replaceChildren(sample,recap);
-    if(extras.childElementCount){
-      const heading=document.createElement('h3');
-      heading.textContent='On today’s board';
-      node.append(heading,extras)
-    }
-    const play=document.createElement('button');
-    play.className='gold';play.textContent='Play today’s puzzle';play.onclick=end;
-    node.append(play);node.scrollTop=0;
-    title.focus({preventScroll:true})
-  });
-  const skip=document.createElement('button');
-  skip.className='turquoise';skip.id='skip';skip.textContent='I already know how to play';
-  skip.onclick=end;node.append(skip)
-}
-export function tutorial(node,daily,end){
-  node.innerHTML=`
-    <div class="pick" role="group" aria-label="How to play">
-      <button aria-controls="practice" aria-pressed="true">Basics</button>
-      <button aria-controls="todayRules" aria-pressed="false">Today’s rules</button>
-    </div>
-    <div class="lesson" id="practice"></div>
-    <div class="lesson" id="todayRules" hidden></div>`;
-  const [basics,today]=node.querySelectorAll('.pick button');
-  const practice=node.querySelector('#practice'),details=node.querySelector('#todayRules');
-  todaysRules(details,daily,end);
-  const switchTo=showRules=>{
-    if(details.hidden!==showRules)return;
-    practice.hidden=showRules;details.hidden=!showRules;
-    basics.setAttribute('aria-pressed',!showRules);
-    today.setAttribute('aria-pressed',showRules);
-    showPractice(!showRules);
-    node.scrollTop=0
-  };
-  const showPractice=lesson(practice,()=>{
-    const go=document.createElement('button');go.textContent='See today’s rules';go.className='gold';
-    go.onclick=()=>{switchTo(true);today.focus({preventScroll:true})};
-    practice.append(go);go.focus({preventScroll:true})
-  });
-  const tips=document.createElement('details');
-  tips.innerHTML='<summary>Tap and swipe tips</summary><p>Tap a square to fill it, flip it, then clear it. Or swipe diagonally.</p><p>Jar ready? Tap it to feed it to an octopus.</p><p>Nothing left to eat? Tap the jar to complete the adjacent squares.</p>';
-  tips.ontoggle=()=>{if(tips.open)tips.scrollIntoView({block:'nearest'})};
-  practice.append(tips);
-  basics.onclick=()=>switchTo(false);
-  today.onclick=()=>switchTo(true)
-}
-function lesson(node,complete){
-  node.innerHTML='<p class="instruction" aria-live="polite"></p><div class="sample"><canvas width="592" height="592" aria-hidden="true"></canvas></div><p class="detail" id="lessonNote"></p>';
-  const sample=node.querySelector('.sample'),instruction=node.querySelector('.instruction');
-  const frame={mask:'1111',rim:'M-37 -9Q-37 -37 -9 -37H209Q237 -37 237 -9V209Q237 237 209 237H-9Q-37 237 -37 209Z'};
-  const B=makeBoard({width:2,calm:true,jars:'...2....0',palette:0,artSeed:20261207},frame);
-  const run=new Run(B),board=new Drawing(B,sample.querySelector('canvas'),'');
-  board.practice=true;
-  board.resize(false);
-  const close=()=>board.destroy();
-  node.closest('dialog')?.addEventListener('close',close,{once:true});
-  const text=node.querySelector('#lessonNote');
-  const ask=(cx,cy,jar,label,fn)=>{
-    const btn=document.createElement('button');btn.className='sought'+(jar?' jar':'');
-    btn.setAttribute('aria-label',label);
-    const size=jar?70:76;
-    Object.assign(btn.style,{width:size/2.86+'%',height:size/2.86+'%',top:(cy-5-size/2)/2.86+'%',left:(cx-5-size/2)/2.86+'%'});
-    btn.onclick=fn;sample.append(btn)
-  };
-  function draw(){
-    const V=run.state.values;
-    const stage=!V[0]?0:V[0]!==2?1:V[2]!==1?2:!V[3]?3:V[3]!==2?4:!V[1]?5:V[1]===1?6:7;
-    sample.querySelector('button')?.remove();
-    board.set(run);
-    const lines=[
-      ['Who can help us eat all this jam? Let’s try tapping the glowing square.',''],
-      ['Oops, he missed the jam! Tap again to turn him toward the jar.',''],
-      ['Yum! 1 gulp of jam left in that jar. Tap the glowing square.',''],
-      ['That jar’s done! Now tap the glowing square.',''],
-      ['Oops, nothing to eat in that jar! Tap again to turn him away.',''],
-      ['Now tap the last square.',''],
-      ['Oh no, that octopus is going loopy! Tap again to break him out.',''],
-      [finish,recapText]
-    ];
-    instruction.textContent=lines[stage][0];
-    text.textContent=lines[stage][1];
-    const spot=[[98,98,0,'Fill the top left square'],[98,98,0,'Flip the top left square'],[98,198,2,'Fill the bottom left square'],[198,198,3,'Fill the bottom right square'],[198,198,3,'Flip the bottom right square'],[198,98,1,'Fill the last square'],[198,98,1,'Flip the last square']][stage];
-    if(!spot)return complete(sample);
-    ask(spot[0],spot[1],false,spot[3],()=>{run.tap(spot[2]);draw()});
-    if(V[spot[2]])sample.lastElementChild.classList.add('filled');
-    if(stage)node.querySelector('button')?.focus({preventScroll:true})
+
+// One card at a time. The rules card waits for its button. A piece card leaves at Got it,
+// Escape, or a tap anywhere else, and that tap still goes through to the board.
+export class Cards{
+  constructor(onChange){
+    this.queue=[];this.current=null;this.onChange=onChange;
+    this.el=document.createElement('div');this.el.id='jcard';this.el.hidden=true;document.body.append(this.el);
+    this.el.addEventListener('click',e=>{if(e.target.closest('.jc-go button'))this.done()});
+    document.addEventListener('pointerdown',e=>{if(this.current&&this.current!=='rules'&&!e.target.closest('#jcard'))this.done()},true);
+    document.addEventListener('keydown',e=>{
+      if(!this.current||!['Escape','Enter'].includes(e.key))return;
+      if(e.key==='Enter'&&e.target.closest?.('button'))return;
+      e.preventDefault();e.stopPropagation();this.done()
+    },true);
+    addEventListener('resize',()=>this.place())
   }
-  draw();
-  return visible=>visible?board.set(run,false):close()
+  get open(){return !!this.current}
+  get blocking(){return this.current==='rules'}
+  show(list){
+    this.queue.push(...list);
+    if(!this.current)this.next()
+  }
+  clear(){this.queue=[];this.current=null;this.el.hidden=true;this.el.replaceChildren()}
+  next(){
+    this.current=this.queue.shift()||null;
+    if(!this.current){this.el.hidden=true;this.el.replaceChildren();this.onChange?.();return}
+    this.render(this.current);this.onChange?.()
+  }
+  done(){
+    if(!this.current)return;
+    this.current=null;this.el.hidden=true;this.el.replaceChildren();
+    if(this.queue.length)setTimeout(()=>{if(!this.current)this.next()},180);
+    this.onChange?.()
+  }
+  render(k){
+    const el=this.el,card=document.createElement('div');card.className='jc';
+    const go=document.createElement('div');go.className='jc-go';
+    const btn=document.createElement('button');btn.className='gold';btn.type='button';go.append(btn);
+    if(k==='rules'){
+      el.className='rules';
+      card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','jc-t');
+      const dim=document.createElement('div');dim.className='jc-dim';
+      const h=document.createElement('h2');h.id='jc-t';h.textContent='How to play';h.tabIndex=-1;
+      const pics=document.createElement('div');pics.className='jc-pics';pics.setAttribute('aria-hidden','true');
+      const D=document.documentElement.dataset.theme==='dark'?'dark':'light';
+      for(const [i,name] of ['start','board'].entries()){
+        if(i){const a=document.createElement('span');a.className='jc-arrow';a.textContent='→';pics.append(a)}
+        const img=document.createElement('img');img.alt='';img.src='img/card-'+name+'-'+D+'.webp?v=217';pics.append(img)
+      }
+      btn.textContent='Let’s play';
+      card.append(h,pics,rulesList(),go);el.replaceChildren(dim,card);el.hidden=false;
+      h.focus({preventScroll:true})
+    }else{
+      el.className='mech';
+      const [,img,name,line]=PIECES.find(([q])=>q===k);
+      card.setAttribute('role','status');
+      const tx=document.createElement('div');tx.className='jc-tx';
+      const b=document.createElement('b');b.textContent=name;const s=document.createElement('span');s.textContent=line;
+      tx.append(b,s);btn.textContent='Got it';
+      card.append(pieceCanvas(img,52),tx,go);el.replaceChildren(card);el.hidden=false;
+      this.place()
+    }
+  }
+  // A piece card sits between the top buttons and the board, or over the board tools when a tall board leaves no room.
+  place(){
+    if(this.current==null||this.current==='rules')return;
+    const card=this.el.querySelector('.jc');if(!card)return;
+    const head=document.querySelector('.game-head')?.getBoundingClientRect(),board=document.getElementById('surface')?.getBoundingClientRect(),tools=document.getElementById('actions')?.getBoundingClientRect();
+    const h=card.offsetHeight,low=board?board.top:innerHeight,foot=board?board.bottom:innerHeight;
+    // (in short landscape the buttons stand beside the board, not above and below it)
+    const top=head&&head.bottom<=low+1?head.bottom:8,end=tools&&tools.height&&tools.top>=foot-4?tools.bottom:0;
+    const y=low-top>=h+12?top+(low-top-h)/2:end-foot>=h+8?Math.max(foot+8,end-h):top+6;
+    card.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px'
+  }
 }

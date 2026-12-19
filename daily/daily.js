@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=212';
-import {makeBoard,readBoard,hintFor,solve} from './rules.js';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=212';
-import {Controls} from './controls.js?v=213';
-import {introduction,tutorial} from './coach.js?v=213';
-import {share,prepare,picture,caption} from './share.js?v=212';
+import {loadArt,decorate,json,dark} from './illustration.js?v=217';
+import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=217';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=217';
+import {Controls} from './controls.js?v=217';
+import {tutorial,Cards,dayPieces} from './coach.js?v=217';
+import {share,prepare,picture,caption} from './share.js?v=217';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -27,6 +27,8 @@ function write(id,value){
 }
 const storedPrefs=read('settings');
 const prefs={theme:'system',sound:true,warned:false,seenIntro:!!storedPrefs,...storedPrefs};
+if(!prefs.cards||typeof prefs.cards!=='object')prefs.cards={};
+if(!prefs.tips||typeof prefs.tips!=='object')prefs.tips={};
 function remember(){write('settings',prefs)}
 function firstVisit(archive){
   if(prefs.seenIntro)return false;
@@ -114,11 +116,12 @@ let lastTick=null;
 function tick(){
   const now=performance.now();
   if(run&&lastTick!==null&&!run.done)run.clock+=Math.max(0,now-lastTick);
-  lastTick=run&&!run.done&&!document.hidden&&!sheet.open&&!result.open?now:null
+  lastTick=run&&!run.done&&!document.hidden&&!sheet.open&&!result.open&&!cards.open?now:null
 }
 function pause(){
-  tick();controls?.pause(document.hidden||sheet.open||result.open)
+  tick();controls?.pause(document.hidden||sheet.open||result.open||cards.blocking)
 }
+const cards=new Cards(()=>pause());
 // A sleeping tab can receive an input before its midnight timer fires.
 for(const evt of ['pointerdown','pointerup','keydown','click'])document.addEventListener(evt,e=>{
   if(renew()){e.preventDefault();e.stopImmediatePropagation();return}
@@ -167,7 +170,7 @@ sheet.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()
 });
 function learn(){
-  tutorial(open('tutorial','How to play'),run.B,()=>sheet.close())
+  if(run)tutorial(open('tutorial','How to play'),run.B)
 }
 function options(){
   const el=open('settings','Settings');
@@ -197,7 +200,66 @@ function leave(){
   visibleResult=null;controls?.destroy();
   active=run=controls=answer=null;lastTick=null;
   pendingAnswer?.terminate();pendingAnswer=null;
-  notify('');$('hint').hidden=true;$('announce').textContent=''
+  notify('');$('hint').hidden=true;$('announce').textContent='';
+  hideBubble();cards.clear();seen={full:false,loop:false,over:0}
+}
+
+// A word beside a square or a jar. It never takes a touch and leaves at the next one.
+let bubbleEl=null,bubbleTimer=0,seen={full:false,loop:false,over:0};
+function hideBubble(){clearTimeout(bubbleTimer);if(bubbleEl)bubbleEl.hidden=true}
+for(const evt of ['pointerdown','keydown'])document.addEventListener(evt,hideBubble,true);
+window.addEventListener('resize',hideBubble);
+function bubble(text,q,ms=4200){
+  if(!controls||!q)return;
+  if(!bubbleEl){
+    bubbleEl=document.createElement('div');bubbleEl.id='nudge';bubbleEl.hidden=true;bubbleEl.setAttribute('aria-hidden','true');
+    bubbleEl.innerHTML='<span></span><svg viewBox="0 0 20 11" width="20" height="11"><path d="M2 .5L10 9.2 18 .5"/></svg>';
+    document.body.append(bubbleEl)
+  }
+  const at=controls.spot(q),el=bubbleEl,pad=10;
+  el.firstChild.textContent=text;el.hidden=false;el.classList.remove('below','loose');el.style.left='0px';el.style.top='0px';
+  const w=el.offsetWidth,h=el.offsetHeight,floor=Math.max(pad,$('stage').getBoundingClientRect().top+4);
+  let top=at.y-at.r-10-h,below=false,loose=false;
+  if(top<floor){top=at.y+at.r+10;below=true}
+  if(top+h>innerHeight-pad){top=Math.max(floor,innerHeight-pad-h);loose=true}
+  const left=Math.max(pad,Math.min(innerWidth-pad-w,at.x-w/2));
+  el.classList.toggle('below',below);el.classList.toggle('loose',loose);
+  el.style.left=left+'px';el.style.top=top+'px';el.style.setProperty('--tx',Math.max(20,Math.min(w-20,at.x-left))+'px');
+  el.style.animation='none';void el.offsetHeight;el.style.animation='';
+  $('announce').textContent=text;
+  clearTimeout(bubbleTimer);bubbleTimer=setTimeout(hideBubble,ms)
+}
+// The first three loops and overfull jars get a word as they happen. After that the red says enough.
+function early(kind){
+  const n=prefs.tips[kind]||0;if(n>=3)return false;
+  prefs.tips[kind]=n+1;remember();return true
+}
+// What still stands between a full board and a win, and where it is.
+function trouble(B,v,last){
+  if(v.loops.length)return ['An octopus is going loopy. Break him out.',{c:v.loops.includes(last)?last:v.loops[0]}];
+  for(const j of v.jars){
+    if(j.left<0)return ['This jar doesn’t have any jam left.',{pin:j.p}];
+    if(j.bad)return ['There’s still jam in this jar.',{pin:j.p}]
+  }
+  let i=v.clouds.indexOf('bad');
+  if(i>=0)return ['Two grumps share an octopus.',{pin:B.clouds[i]}];
+  i=v.tags.findIndex(t=>t.state!=='done');
+  if(i>=0){const t=v.tags[i];return ['This octopus has '+t.have+(t.have===1?' arm':' arms')+', not '+B.tags[i][1]+'.',{pin:B.tags[i][0]}]}
+  i=v.hearts.findIndex(h=>h!=='done');
+  if(i>=0)return ['These sweethearts are apart.',{pin:B.hearts[i][0]}];
+  i=v.flies.findIndex(f=>!f.lit);
+  if(i>=0)return ['This light hasn’t reached its flower.',{c:B.flies[i][0]>>2}];
+  return null
+}
+function watch(){
+  if(!run||run.done){seen={full:false,loop:false,over:0};return}
+  const v=run.view,B=run.B,last=run.state.last,full=v.complete,loop=v.loops.length>0;
+  let over=0,jar=null;
+  for(const j of v.jars)if(j.left<0){over++;if(!jar||last>=0&&B.corners[j.p].some(([c])=>c===last))jar=j}
+  if(full&&!seen.full){const t=trouble(B,v,last);if(t)bubble('So close! '+t[0],t[1],5200)}
+  else if(loop&&!seen.loop&&!full){if(early('loop'))bubble('Oh no, this octopus is going loopy! Break him out.',{c:v.loops.includes(last)?last:v.loops[0]},5200)}
+  else if(over>seen.over&&!full&&jar){const none=jar.count===0;if(early(none?'empty':'over'))bubble(none?'Oops, nothing to eat in that jar, avoid it!':'Oh no, this jar doesn’t have any jam left!',{pin:jar.p})}
+  seen={full,loop,over}
 }
 
 function dismiss(){
@@ -219,7 +281,7 @@ function changed(kind){
     timer=setTimeout(()=>results(active,run.archived,run),motion.matches?0:440)
   }else{
     chime(kind==='undo'?[329.63]:kind==='clear'?[293.66]:[[392,440,493.88,523.25,587.33,659.25][run.cursor%6]]);
-    if(run.view.complete&&run.view.problems.length)notify('Check the clues marked in red.')
+    watch()
   }
 }
 for(const [name,n] of [['undo',-1],['redo',1],['clear',0]]){
@@ -240,7 +302,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=217',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -293,11 +355,14 @@ async function enter({redirected=false}={}){
     $('puzzle-date').textContent=dateLabel(key.i);
     $('stage').setAttribute('aria-label','Daily puzzle, '+longDate(key));
     $('startup').hidden=true;playfield.hidden=false;
-    controls=new Controls($('grid'),run.B,run,key.d===0?'party':'',changed,notify);
+    controls=new Controls($('grid'),run.B,run,key.d===0?'party':'',changed,(text,q)=>q?bubble(text,q):notify(text));
     toolbar();
-    if(firstVisit(archive)){
-      introduction(open('intro','Jam time!'),run.B,()=>sheet.close());
-      return
+    // A first visit opens on the rules card, then any piece the day brings that hasn't had its card.
+    const first=firstVisit(archive),fresh=finished?[]:dayPieces(run.B).filter(k=>!prefs.cards[k]);
+    if(first||fresh.length){
+      if(first)prefs.cards.rules=1;
+      for(const k of fresh)prefs.cards[k]=1;
+      remember();cards.show([...(first?['rules']:[]),...fresh])
     }
     pause();
     if(finished){

@@ -139,7 +139,7 @@ function probe(B,V,view) {
     }
     if(outcomes[1].problems.length&&outcomes[2].problems.length)return {dead:true};
     for(const v of [1,2])if(outcomes[v].problems.length)
-      return {c,v:3-v,why:outcomes[v].problems[0].why};
+      return {c,v:3-v,why:outcomes[v].problems[0].why,pin:outcomes[v].problems[0].pin,other:outcomes[v]};
     const score=(focus.has(c)?2:0)+outcomes.slice(1).reduce((s,o)=>s+o.jars.reduce((n,j)=>n+j.fill.length,0),0);
     if(!candidate||candidate.score<score)candidate={c,score};
   }
@@ -164,25 +164,37 @@ export function solve(B,initial=B.empty()) {
   }
 }
 
+// The game's hint lines, as a player meets them before the Jar taps card: one marked square at a time.
 const reasons={
-  loop:'The other way would send an octopus loopy.',
-  tags:'The other way would give a tagged octopus the wrong number of arms.',
-  hearts:'The other way would keep two sweethearts apart.',
-  clouds:'The other way would put two grumps on one octopus.',
-  flies:'The other way would send the light out the wrong door.',
-  jar:'The other way would leave a jar with too many gulps or too few.',
-  chain:'The other way leads to a dead end.'
+  loop:'One way would send an octopus loopy.',
+  hearts:'The sweethearts can only meet through here.',
+  clouds:'Joining here would make two grumps share.',
+  flies:'Turn this square to guide the light.',
+  chain:'Only one way works here.'
 };
-const lean=v=>v===1?'top left to bottom right':'top right to bottom left';
+const touches=(B,c,p)=>B.edges[c][1].includes(p)||B.edges[c][2].includes(p);
 export function hintFor(B,V,answer) {
-  const wrong=B.cells.find(c=>V[c]&&V[c]!==answer[c]);
-  if(wrong!=null)return {c:wrong,v:answer[wrong],text:'This square is turned the wrong way. Flip it.'};
-  const view=readBoard(B,V),j=bestJar(view);
-  if(j&&j.fill.length)return {c:j.fill[0][0],v:j.fill[0][1],ring:j.p,text:j.left
-    ?'Still jam in this jar! Turn the marked square toward it.'
-    :'Nothing left to eat! Turn the marked square away.'};
+  const view=readBoard(B,V),wrong=B.cells.filter(c=>V[c]&&V[c]!==answer[c]);
+  if(wrong.length){
+    // A square that's wrong: name the trouble it shows, if it shows any.
+    const looped=wrong.find(c=>view.loops.includes(c));
+    if(looped!=null)return {c:looped,v:answer[looped],text:'This octopus is going loopy!'};
+    for(const j of view.jars){
+      if(!j.bad)continue;
+      const c=wrong.find(c=>touches(B,c,j.p));
+      if(c!=null)return {c,v:answer[c],ring:j.p,text:j.left<0?'This jar doesn’t have any jam left.':'There’s still jam in this jar!'};
+    }
+    return {c:wrong[0],v:answer[wrong[0]],text:'Flip the marked square.'};
+  }
+  const j=bestJar(view);
+  if(j&&j.fill.length)return {c:j.fill[0][0],v:j.fill[0][1],ring:j.p,text:j.left?'Still jam in this jar!':'Nothing left to eat!'};
   const q=probe(B,V,view);
   if(!q)return null;
   const c=q.c,v=answer[c];
-  return {c,v,text:'Fill this square the way shown. '+reasons[q.why||'chain']};
+  if(q.why==='jar'&&q.pin!=null)return {c,v,ring:q.pin,text:B.edges[c][v].includes(q.pin)?'Still jam in this jar!':'Nothing left to eat!'};
+  if(q.why==='tags'){
+    const i=B.tags.findIndex(([p])=>p===q.pin),n=i<0?0:B.tags[i][1],have=q.other?.tags[i]?.have??0;
+    return {c,v,text:have>n?'Joining here makes '+have+(have===1?' arm':' arms')+'. The tag says '+n+'.':'The tag says '+n+'.'};
+  }
+  return {c,v,text:reasons[q.why]||reasons.chain};
 }
