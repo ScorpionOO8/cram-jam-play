@@ -2,7 +2,7 @@ import {loadArt,decorate,json,dark} from './illustration.js?v=224';
 import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=221';
 import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=221';
 import {Controls} from './controls.js?v=221';
-import {tutorial,Cards,dayPieces} from './coach.js?v=225';
+import {tutorial,Cards,dayPieces} from './coach.js?v=226';
 import {share,prepare,picture,caption} from './share.js?v=221';
 
 const $=id=>document.getElementById(id);
