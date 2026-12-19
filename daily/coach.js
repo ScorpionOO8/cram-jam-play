@@ -29,21 +29,24 @@ function row(img,name,line){
   p.append(b,document.createElement('br'),line);
   d.append(p);return d
 }
-// How to play: the game's Help page for one Daily. The rules, the two techniques, then today's pieces.
+// How to play: the game's Help page for one Daily. The rules, today's pieces, then Jar taps and Crowns under Optional
+// (neither is needed to solve a board; "Bonus" would be confused with the weekly Bonus).
 export function tutorial(node,B){
   node.append(rulesList());
-  for(const [img,name,line] of BASICS)node.append(row(img,name,line));
   const today=PIECES.filter(([k])=>B[k].length);
   if(today.length){
     const h=document.createElement('h3');h.textContent='On today’s board';node.append(h);
     for(const [,img,name,line] of today)node.append(row(img,name,line))
   }
+  const h=document.createElement('h3');h.textContent='Optional';node.append(h);
+  for(const [img,name,line] of BASICS)node.append(row(img,name,line));
   const p=document.createElement('p');p.className='detail';
   p.textContent='Your share card keeps your first try. A new puzzle arrives at local midnight.';
   node.append(p)
 }
 
-// One card at a time. The rules card waits for its button. A piece card leaves at Got it,
+// One card at a time. The rules card waits for its button; on a first visit it also names the pieces on the day's board
+// (this.pieces), all on the one card. A piece card leaves at Got it,
 // Escape, or a tap anywhere else, and that tap still goes through to the board.
 export class Cards{
   constructor(onChange){
@@ -86,7 +89,13 @@ export class Cards{
       const dim=document.createElement('div');dim.className='jc-dim';
       const h=document.createElement('h2');h.id='jc-t';h.textContent='How to play';h.tabIndex=-1;
       btn.textContent='Let’s play';
-      card.append(h,rulesList(),go);el.replaceChildren(dim,card);el.hidden=false;
+      card.append(h,rulesList());
+      const today=PIECES.filter(([q])=>(this.pieces||[]).includes(q));this.pieces=null;
+      if(today.length){
+        const t=document.createElement('h3');t.textContent='On today’s board';card.append(t);
+        for(const [,img,name,line] of today)card.append(row(img,name,line))
+      }
+      card.append(go);el.replaceChildren(dim,card);el.hidden=false;
       h.focus({preventScroll:true})
     }else{
       el.className='mech';

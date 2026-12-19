@@ -2,7 +2,7 @@ import {loadArt,decorate,json,dark} from './illustration.js?v=221';
 import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=221';
 import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=221';
 import {Controls} from './controls.js?v=221';
-import {tutorial,Cards,dayPieces} from './coach.js?v=221';
+import {tutorial,Cards,dayPieces} from './coach.js?v=222';
 import {share,prepare,picture,caption} from './share.js?v=221';
 
 const $=id=>document.getElementById(id);
@@ -357,12 +357,12 @@ async function enter({redirected=false}={}){
     $('startup').hidden=true;playfield.hidden=false;
     controls=new Controls($('grid'),run.B,run,key.d===0?'party':'',changed,(text,q)=>q?bubble(text,q):notify(text));
     toolbar();
-    // A first visit opens on the rules card, then any piece the day brings that hasn't had its card.
+    // A first visit opens on one card with the rules and the day's pieces; later, a card for each piece that hasn't had one.
     const first=firstVisit(archive),fresh=finished?[]:dayPieces(run.B).filter(k=>!prefs.cards[k]);
     if(first||fresh.length){
       if(first)prefs.cards.rules=1;
       for(const k of fresh)prefs.cards[k]=1;
-      remember();cards.show([...(first?['rules']:[]),...fresh])
+      remember();if(first){cards.pieces=fresh;cards.show(['rules'])}else cards.show(fresh)
     }
     pause();
     if(finished){
