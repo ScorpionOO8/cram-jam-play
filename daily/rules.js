@@ -166,11 +166,11 @@ export function solve(B,initial=B.empty()) {
 
 // The game's hint lines, as a player meets them before the Jar taps card: one marked square at a time.
 const reasons={
-  loop:'One way would send an octopus loopy.',
-  hearts:'The sweethearts can only meet through here.',
-  clouds:'Joining here would make two grumps share.',
-  flies:'Turn this square to guide the light.',
-  chain:'Only one way works here.'
+  loop:'Joining these would send an octopus loopy!',
+  hearts:'This is the only way the sweethearts can meet!',
+  clouds:'Careful! That puts two grumps on one octopus.',
+  flies:'Turn this square to bounce the light along!',
+  chain:'Only one way works here!'
 };
 const touches=(B,c,p)=>B.edges[c][1].includes(p)||B.edges[c][2].includes(p);
 export function hintFor(B,V,answer) {
@@ -184,7 +184,7 @@ export function hintFor(B,V,answer) {
       const c=wrong.find(c=>touches(B,c,j.p));
       if(c!=null)return {c,v:answer[c],ring:j.p,text:j.left<0?'This jar doesn’t have any jam left.':'There’s still jam in this jar!'};
     }
-    return {c:wrong[0],v:answer[wrong[0]],text:'Flip the marked square.'};
+    return {c:wrong[0],v:answer[wrong[0]],text:'This one’s turned the wrong way. Flip it!'};
   }
   const j=bestJar(view);
   if(j&&j.fill.length)return {c:j.fill[0][0],v:j.fill[0][1],ring:j.p,text:j.left?'Still jam in this jar!':'Nothing left to eat!'};
@@ -194,7 +194,7 @@ export function hintFor(B,V,answer) {
   if(q.why==='jar'&&q.pin!=null)return {c,v,ring:q.pin,text:B.edges[c][v].includes(q.pin)?'Still jam in this jar!':'Nothing left to eat!'};
   if(q.why==='tags'){
     const i=B.tags.findIndex(([p])=>p===q.pin),n=i<0?0:B.tags[i][1],have=q.other?.tags[i]?.have??0;
-    return {c,v,text:have>n?'This octopus would cover '+have+(have===1?' square':' squares')+'. The tag says '+n+'.':'The tag says '+n+'.'};
+    return {c,v,text:have>n?'That would make this octopus '+have+(have===1?' square':' squares')+' big, but its tag says '+n+'!':'Its tag says '+n+'!'};
   }
   return {c,v,text:reasons[q.why]||reasons.chain};
 }

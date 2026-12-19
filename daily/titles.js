@@ -1,4 +1,4 @@
-// Sunday through Saturday, followed by the weekly Bonus. Keep the names
+// Sunday through Saturday, followed by the weekly Challenge. Keep the names
 // indexed by puzzle date so replaying an archive never changes its title.
 const dailyNames=`Eight Arms Inn|Tiny Bubbles|Rain Check|Double Drizzle|Taking Names|Glowworms|A Change of Heart|The Maelstrom
 The Hollow Oak|Slow Morning|Trapdoor|Rain or Shine|The Secret Address|Star Crossed|Deep Trouble|The Sea Serpent
@@ -111,5 +111,5 @@ The Ice Blossom|Snow Angel|Frosted Glass|Skating Pairs|Snow Fort|A Cold Snap|Win
 The Midnight Gem|Stocking Feet|Boxing Day|The Yearbook|Time Capsule|Seconds Left|The Big Countdown|The Keeper of Time`.split('\n').map(week=>week.split('|'));
 export function titleFor(number,bonus=false){
   const i=number-1,week=bonus?i:Math.floor(i/7);
-  return dailyNames[week]?.[bonus?7:i%7]||(bonus?'Weekly Bonus':'Daily Puzzle')
+  return dailyNames[week]?.[bonus?7:i%7]||(bonus?'Weekly Challenge':'Daily Puzzle')
 }

@@ -1,7 +1,7 @@
-import {readBoard} from './rules.js?v=221';
+import {readBoard} from './rules.js?v=227';
 export const epoch=Date.UTC(2026,10,29), dayMs=86400000, weeks=109;
-export const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat','Bonus'];
-export const fullDays=['Sunday Party','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Weekly Bonus'];
+export const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat','Challenge'];
+export const fullDays=['Sunday Party','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Weekly Challenge'];
 export const grades=['Tricky','Breezy','Easy','Easy','Medium','Tricky','Fiendish','Fiendish'];
 export function fmtTime(seconds){
   const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60;
@@ -25,7 +25,7 @@ export function weekLabel(w,year=false){
 export const clampWeek=t=>Math.max(0,Math.min(weeks-1,Math.floor(t/7)));
 export function slot(w,d){
   const weekly=d===7,i=w*7+Math.min(d,6),day=iso(i),id=(weekly?'bonus':'day')+'='+day;
-  const label=weekly?'Weekly Bonus':d===0?'Sunday Party':fullDays[d];
+  const label=weekly?'Weekly Challenge':d===0?'Sunday Party':fullDays[d];
   return {w,d,i,id,day,weekly,number:weekly?w+1:i+1,label,release:weekly?w*7:i};
 }
 export function parseLink(search){
@@ -40,7 +40,7 @@ export function parseLink(search){
 }
 export const gameLink=key=>new URL('./?'+key.id,location.href).href;
 export const longDate=key=>key.weekly?weekLabel(key.w,true):dateLabel(key.i,{weekday:'long',month:'short',day:'numeric',year:'numeric'});
-export const shortDate=key=>key.weekly?'Bonus · '+weekLabel(key.w):fullDays[key.d]+' · '+dateLabel(key.i);
+export const shortDate=key=>key.weekly?'Challenge · '+weekLabel(key.w):fullDays[key.d]+' · '+dateLabel(key.i);
 
 function snapshot(values,cost=0,last=-1,used=false){
   return {values,cost,last,used};

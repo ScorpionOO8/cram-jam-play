@@ -1,4 +1,4 @@
-import {Drawing} from './illustration.js?v=224';
+import {Drawing} from './illustration.js?v=227';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -170,8 +170,8 @@ export class Controls {
       const j=this.run.view.jars.find(j=>j.p===q.pin);
       if(!j.fill.length){
         this.press(null);
-        const why=j.left<0?(j.count===0?'Oops, nothing to eat in that jar, avoid it!':'Oh no, this jar doesn’t have any jam left!')
-          :j.bad?'Uh oh, the jam can’t be finished now!':j.free.length?'Not yet, there’s still more than one way to fill these squares.':'';
+        const why=j.left<0?(j.count===0?'Oops, nothing to eat in that jar. Steer clear!':'Oh no, this jar doesn’t have any jam left!')
+          :j.bad?'Uh oh, nobody can finish this jam now!':j.free.length?'Not yet! These squares could still go more than one way.':'';
         if(why)this.tip(why,{pin:q.pin});
         return
       }
@@ -230,4 +230,4 @@ export class Controls {
     this.press(null)
   }
 }
-import {readBoard} from './rules.js?v=221';
+import {readBoard} from './rules.js?v=227';

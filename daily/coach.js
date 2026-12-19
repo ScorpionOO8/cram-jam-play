@@ -1,18 +1,18 @@
-import {pieceCanvas} from './illustration.js?v=224';
+import {pieceCanvas} from './illustration.js?v=227';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
 const RULES=['Eat all the jam and avoid empty jars.','Fill every square.','Don’t make a loop.'];
 const PIECES=[
- ['flies','fly0','Fireflies','Guide the firefly’s light to its flower.'],
- ['hearts','heart0','Sweethearts','Sweethearts share one octopus.'],
- ['holes','hole0','Burrows','Matching burrows connect underground.'],
- ['clouds','cloud','Grumps','Two grumps never share an octopus.'],
- ['tags','tag3','Name tags','A name tag says how many squares its octopus covers.']
+ ['flies','fly0','Fireflies','Turn the squares to guide the firefly’s light home to its flower!'],
+ ['hearts','heart0','Sweethearts','These two belong together. Put both hearts on one octopus!'],
+ ['holes','hole0','Burrows','Burrows are secret tunnels. Matching ones join up underground!'],
+ ['clouds','cloud','Grumps','Grumps can’t stand each other. Keep them on different octopi!'],
+ ['tags','tag3','Name tags','A name tag counts squares. Its octopus covers exactly that many!']
 ];
 const BASICS=[
- ['jar22','Jar taps','Tap a jar if it’s ready.'],
- ['crown','Crowns','Earn a crown by tapping sparingly and using no hints.']
+ ['jar22','Jar taps','Tap a ready jar and its squares fill in all at once!'],
+ ['crown','Crowns','Tap ready jars, skip the hints, and the crown is yours!']
 ];
 export const dayPieces=B=>PIECES.filter(([k])=>B[k].length).map(([k])=>k);
 
@@ -30,7 +30,7 @@ function row(img,name,line){
   d.append(p);return d
 }
 // How to play: the game's Help page for one Daily. The rules, today's pieces, then Jar taps and Crowns under Optional
-// (neither is needed to solve a board; "Bonus" would be confused with the weekly Bonus).
+// (neither is needed to solve a board; "Bonus" would be confused with the map's Bonus levels).
 export function tutorial(node,B){
   node.append(rulesList());
   const today=PIECES.filter(([k])=>B[k].length);

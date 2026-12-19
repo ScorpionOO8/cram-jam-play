@@ -71,7 +71,7 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   }
   if(!weekly)boat(53,165,.54);
   if(weekly){
-    // A pair of curling tentacles frame the Bonus like a sea monster rising.
+    // A pair of curling tentacles frame the Challenge like a sea monster rising.
     function tentacle(u,v,scale,rot){
       at(u,v,rot,scale,()=>{
         const a='M-14 1C-29 -38 -8 -69 19 -63 C38 -58 34 -35 21 -36 C16 -36 16 -42 18 -46 C21 -52 10 -54 5 -41 C0 -27 19 -16 19 4Z';
@@ -109,7 +109,7 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   }
   if(logo)x.drawImage(logo,15,20,weekly?117:128,weekly?81.9:89.6);
   else word('Cram Jam',76,60,24,112);
-  const subtitle=(weekly?'Weekly Bonus #':'Daily #')+number;
+  const subtitle=(weekly?'Weekly Challenge #':'Daily #')+number;
   const w=weekly?148:111;
   at(weekly?83:78,weekly?113:117,-.048,1,()=>{
     const tab=new Path2D();tab.roundRect(-w/2,-15,w,31,15.5);

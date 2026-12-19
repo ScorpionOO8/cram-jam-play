@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=224';
-import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=221';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=221';
-import {Controls} from './controls.js?v=221';
-import {tutorial,Cards,dayPieces} from './coach.js?v=226';
-import {share,prepare,picture,caption} from './share.js?v=221';
+import {loadArt,decorate,json,dark} from './illustration.js?v=227';
+import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=227';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=227';
+import {Controls} from './controls.js?v=227';
+import {tutorial,Cards,dayPieces} from './coach.js?v=227';
+import {share,prepare,picture,caption} from './share.js?v=227';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -189,11 +189,11 @@ function leave(){
   active=run=controls=answer=null;lastTick=null;
   pendingAnswer?.terminate();pendingAnswer=null;
   notify('');$('hint').hidden=true;$('announce').textContent='';
-  hideBubble();cards.clear();seen={full:false,loop:false,over:0}
+  hideBubble();quiet();cards.clear();seen={full:false,loop:false,over:0,bad:{}}
 }
 
 // A word beside a square or a jar. It never takes a touch and leaves at the next one.
-let bubbleEl=null,bubbleTimer=0,seen={full:false,loop:false,over:0};
+let bubbleEl=null,bubbleTimer=0,seen={full:false,loop:false,over:0,bad:{}};
 function hideBubble(){clearTimeout(bubbleTimer);if(bubbleEl)bubbleEl.hidden=true}
 for(const evt of ['pointerdown','keydown'])document.addEventListener(evt,hideBubble,true);
 window.addEventListener('resize',hideBubble);
@@ -230,24 +230,50 @@ function trouble(B,v,last){
     if(j.bad)return ['There’s still jam in this jar.',{pin:j.p}]
   }
   let i=v.clouds.indexOf('bad');
-  if(i>=0)return ['Two grumps share an octopus.',{pin:B.clouds[i]}];
+  if(i>=0)return ['Two grumps are stuck on one octopus!',{pin:B.clouds[i]}];
   i=v.tags.findIndex(t=>t.state!=='done');
-  if(i>=0){const t=v.tags[i];return ['This octopus covers '+t.have+(t.have===1?' square':' squares')+', not '+B.tags[i][1]+'.',{pin:B.tags[i][0]}]}
+  if(i>=0){const t=v.tags[i];return ['This octopus covers '+t.have+(t.have===1?' square':' squares')+', but its tag says '+B.tags[i][1]+'.',{pin:B.tags[i][0]}]}
   i=v.hearts.findIndex(h=>h!=='done');
-  if(i>=0)return ['These sweethearts are apart.',{pin:B.hearts[i][0]}];
+  if(i>=0)return ['These sweethearts are still apart!',{pin:B.hearts[i][0]}];
   i=v.flies.findIndex(f=>!f.lit);
-  if(i>=0)return ['This light hasn’t reached its flower.',{c:B.flies[i][0]>>2}];
+  if(i>=0)return ['This light hasn’t found its flower yet!',{c:B.flies[i][0]>>2}];
   return null
 }
+// Like the game for a Normal player: a mistake gets a word only if it is still there 2 s later, the first three of each
+// kind; a full board that isn't solved says "So close!" after 0.8 s.
+let later=[];
+function wait(ms,f){const r=run;later.push(setTimeout(()=>{if(run!==r||!run||run.done||!$('hint').hidden||document.hidden||document.querySelector('dialog[open]'))return;f()},ms))}
+function quiet(){for(const t of later)clearTimeout(t);later=[]}
+function bads(B,v){
+  const o={};if(v.loops.length)o.loop=1;
+  v.clouds.forEach((c,i)=>{if(c==='bad')o['fe'+i]=1});
+  v.tags.forEach((t,i)=>{if(t.state==='bad')o['tag'+i]=1});
+  v.hearts.forEach((h,i)=>{if(h==='bad')o['fr'+i]=1});
+  v.flies.forEach((f,i)=>{if(f.bad)o['fly'+i]=1});
+  return o
+}
+function say(key){
+  const v=run.view,B=run.B,last=run.state.last;
+  if(v.complete)return;
+  if(key==='loop'){if(v.loops.length&&early('loop'))bubble('Oh no, this octopus is going loopy! Break him out.',{c:v.loops.includes(last)?last:v.loops[0]},5200);return}
+  const k=key.replace(/\d+$/,''),i=+key.slice(k.length);
+  if(!bads(B,v)[key]||!early(k))return;
+  if(k==='fe')bubble('Uh oh, two grumps are sharing this octopus!',{pin:B.clouds[i]},5200);
+  else if(k==='tag'){const t=v.tags[i],n=B.tags[i][1];bubble(t.have>n?'Whoa, this octopus grew too big! Its tag says '+n+'.':'This octopus is boxed in. It can’t reach '+n+(n===1?' square':' squares')+' now!',{pin:B.tags[i][0]},5200)}
+  else if(k==='fr')bubble('Oh no, these sweethearts can’t meet now!',{pin:B.hearts[i][0]},5200);
+  else if(k==='fly')bubble('Oops, this light is heading the wrong way!',{c:B.flies[i][0]>>2},5200)
+}
 function watch(){
-  if(!run||run.done){seen={full:false,loop:false,over:0};return}
-  const v=run.view,B=run.B,last=run.state.last,full=v.complete,loop=v.loops.length>0;
+  if(!run||run.done){seen={full:false,loop:false,over:0,bad:{}};quiet();return}
+  const v=run.view,B=run.B,last=run.state.last,full=v.complete,bad=bads(B,v),was=seen.bad||{};
   let over=0,jar=null;
   for(const j of v.jars)if(j.left<0){over++;if(!jar||last>=0&&B.corners[j.p].some(([c])=>c===last))jar=j}
-  if(full&&!seen.full){const t=trouble(B,v,last);if(t)bubble('So close! '+t[0],t[1],5200)}
-  else if(loop&&!seen.loop&&!full){if(early('loop'))bubble('Oh no, this octopus is going loopy! Break him out.',{c:v.loops.includes(last)?last:v.loops[0]},5200)}
-  else if(over>seen.over&&!full&&jar){const none=jar.count===0;if(early(none?'empty':'over'))bubble(none?'Oops, nothing to eat in that jar, avoid it!':'Oh no, this jar doesn’t have any jam left!',{pin:jar.p})}
-  seen={full,loop,over}
+  if(full&&!seen.full)wait(800,()=>{const t=run.view.complete&&trouble(run.B,run.view,run.state.last);if(t)bubble('So close! '+t[0],t[1],5200)});
+  else if(!full){
+    for(const k in bad)if(!was[k])wait(2000,()=>say(k));
+    if(over>seen.over&&jar){const p=jar.p,none=jar.count===0;wait(2000,()=>{const j=run.view.jars.find(j=>j.p===p);if(!run.view.complete&&j&&j.left<0&&early(none?'empty':'over'))bubble(none?'Oops, nothing to eat in that jar. Steer clear!':'Oh no, this jar doesn’t have any jam left!',{pin:p})})}
+  }
+  seen={full,loop:!!bad.loop,over,bad}
 }
 
 function dismiss(){
@@ -290,7 +316,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=221',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=227',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -300,7 +326,7 @@ function suggest(){
     return
   }
   const q=hintFor(run.B,run.state.values,answer);if(!q)return;
-  run.hint();save();toolbar();$('advice').textContent=q.text;$('hint').hidden=false;controls.updateHint(q)
+  quiet();hideBubble();run.hint();save();toolbar();$('advice').textContent=q.text;$('hint').hidden=false;controls.updateHint(q)
 }
 $('clue').onclick=()=>{
   suggest()
@@ -401,7 +427,7 @@ async function results(key,archive,now=null){
 $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=189" alt=""><p>The full app will include 150 levels, Endless mode and weekly Bonus puzzles. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=189" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());

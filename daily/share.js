@@ -1,11 +1,11 @@
-import {gameLink,longDate} from './model.js?v=221';
-import {card,icon,resultInfo} from './illustration.js?v=224';
+import {gameLink,longDate} from './model.js?v=227';
+import {card,icon,resultInfo} from './illustration.js?v=227';
 
 import {browserSender,shareResult,shareActions} from './compose.js?v=221';
 
 export function caption(key,result,replay=false) {
   const r=resultInfo(key,result,replay);
-  return ['Cram Jam '+(r.weekly?'Weekly Bonus':'Daily')+' #'+r.number,
+  return ['Cram Jam '+(r.weekly?'Weekly Challenge':'Daily')+' #'+r.number,
     r.name,r.date,r.score,(replay?'Replay time ':'Time ')+r.time].join(' · ');
 }
 export async function picture(key,record,replay=false) {
@@ -15,13 +15,13 @@ export async function picture(key,record,replay=false) {
   return c
 }
 export async function prepare(key,record,canvas) {
-  const name='Cram Jam '+(key.weekly?'Bonus ':'Daily ')+key.day+'.png';
+  const name='Cram Jam '+(key.weekly?'Challenge ':'Daily ')+key.day+'.png';
   const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
   return {blob,name,record}
 }
 export function share(key,prepared,open) {
   const url=gameLink(key);
-  const title=key.weekly?'Cram Jam Weekly Bonus':'Cram Jam Daily';
+  const title=key.weekly?'Cram Jam Weekly Challenge':'Cram Jam Daily';
   if(prepared){
     const {blob,name,first}=prepared;
     return shareResult(browserSender(blob,name,url,title),()=>{
