@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=220';
-import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=220';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=220';
-import {Controls} from './controls.js?v=220';
-import {tutorial,Cards,dayPieces} from './coach.js?v=220';
-import {share,prepare,picture,caption} from './share.js?v=220';
+import {loadArt,decorate,json,dark} from './illustration.js?v=221';
+import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=221';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=221';
+import {Controls} from './controls.js?v=221';
+import {tutorial,Cards,dayPieces} from './coach.js?v=221';
+import {share,prepare,picture,caption} from './share.js?v=221';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -302,7 +302,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=220',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=221',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
