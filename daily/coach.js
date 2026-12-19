@@ -1,8 +1,8 @@
-import {pieceCanvas} from './illustration.js?v=218';
+import {pieceCanvas} from './illustration.js?v=219';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
-const RULES=['Fill every square.','Octopi eat jam and avoid empty jars.','Don’t let an octopus go loopy.'];
+const RULES=['Fill every square.','Eat jam and avoid empty jars.','Don’t make a loop.'];
 const PIECES=[
  ['flies','fly0','Fireflies','Guide the firefly’s light to its flower.'],
  ['hearts','heart0','Sweethearts','Sweethearts share one octopus.'],
@@ -89,7 +89,7 @@ export class Cards{
       const D=document.documentElement.dataset.theme==='dark'?'dark':'light';
       for(const [i,name] of ['start','board'].entries()){
         if(i){const a=document.createElement('span');a.className='jc-arrow';a.textContent='→';pics.append(a)}
-        const img=document.createElement('img');img.alt='';img.src='img/card-'+name+'-'+D+'.webp?v=218';pics.append(img)
+        const img=document.createElement('img');img.alt='';img.src='img/card-'+name+'-'+D+'.webp?v=219';pics.append(img)
       }
       btn.textContent='Let’s play';
       card.append(h,pics,rulesList(),go);el.replaceChildren(dim,card);el.hidden=false;

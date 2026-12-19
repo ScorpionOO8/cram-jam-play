@@ -1,4 +1,4 @@
-import {Drawing} from './illustration.js?v=218';
+import {Drawing} from './illustration.js?v=219';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -230,4 +230,4 @@ export class Controls {
     this.press(null)
   }
 }
-import {readBoard} from './rules.js?v=218';
+import {readBoard} from './rules.js?v=219';

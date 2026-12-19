@@ -1,11 +1,11 @@
-import {jlCrownAt} from './markers.js?v=218';
-import {hatInk} from './faces.js?v=218';
-import {School} from './creatures.js?v=218';
-import {hintArm,jars} from './tentacles.js?v=218';
-import {doorPoint} from './rules.js?v=218';
-import {fmtTime,longDate} from './model.js?v=218';
-import {resultPostcard} from './postcard.js?v=218';
-import {titleFor} from './titles.js?v=218';
+import {jlCrownAt} from './markers.js?v=219';
+import {hatInk} from './faces.js?v=219';
+import {School} from './creatures.js?v=219';
+import {hintArm,jars} from './tentacles.js?v=219';
+import {doorPoint} from './rules.js?v=219';
+import {fmtTime,longDate} from './model.js?v=219';
+import {resultPostcard} from './postcard.js?v=219';
+import {titleFor} from './titles.js?v=219';
 const ink='#2b203e',sun='#ffcc54',cream='#fff4df',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;

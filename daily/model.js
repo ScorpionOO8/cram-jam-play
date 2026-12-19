@@ -1,4 +1,4 @@
-import {readBoard} from './rules.js?v=218';
+import {readBoard} from './rules.js?v=219';
 export const epoch=Date.UTC(2026,10,29), dayMs=86400000, weeks=109;
 export const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat','Bonus'];
 export const fullDays=['Sunday Party','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Weekly Bonus'];
