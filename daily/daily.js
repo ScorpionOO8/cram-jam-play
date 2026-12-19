@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=217';
-import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=217';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=217';
-import {Controls} from './controls.js?v=217';
-import {tutorial,Cards,dayPieces} from './coach.js?v=217';
-import {share,prepare,picture,caption} from './share.js?v=217';
+import {loadArt,decorate,json,dark} from './illustration.js?v=218';
+import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=218';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=218';
+import {Controls} from './controls.js?v=218';
+import {tutorial,Cards,dayPieces} from './coach.js?v=218';
+import {share,prepare,picture,caption} from './share.js?v=218';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -244,7 +244,7 @@ function trouble(B,v,last){
   let i=v.clouds.indexOf('bad');
   if(i>=0)return ['Two grumps share an octopus.',{pin:B.clouds[i]}];
   i=v.tags.findIndex(t=>t.state!=='done');
-  if(i>=0){const t=v.tags[i];return ['This octopus has '+t.have+(t.have===1?' arm':' arms')+', not '+B.tags[i][1]+'.',{pin:B.tags[i][0]}]}
+  if(i>=0){const t=v.tags[i];return ['This octopus covers '+t.have+(t.have===1?' square':' squares')+', not '+B.tags[i][1]+'.',{pin:B.tags[i][0]}]}
   i=v.hearts.findIndex(h=>h!=='done');
   if(i>=0)return ['These sweethearts are apart.',{pin:B.hearts[i][0]}];
   i=v.flies.findIndex(f=>!f.lit);
@@ -302,7 +302,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=217',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=218',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};

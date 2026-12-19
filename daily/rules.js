@@ -194,7 +194,7 @@ export function hintFor(B,V,answer) {
   if(q.why==='jar'&&q.pin!=null)return {c,v,ring:q.pin,text:B.edges[c][v].includes(q.pin)?'Still jam in this jar!':'Nothing left to eat!'};
   if(q.why==='tags'){
     const i=B.tags.findIndex(([p])=>p===q.pin),n=i<0?0:B.tags[i][1],have=q.other?.tags[i]?.have??0;
-    return {c,v,text:have>n?'Joining here makes '+have+(have===1?' arm':' arms')+'. The tag says '+n+'.':'The tag says '+n+'.'};
+    return {c,v,text:have>n?'This octopus would cover '+have+(have===1?' square':' squares')+'. The tag says '+n+'.':'The tag says '+n+'.'};
   }
   return {c,v,text:reasons[q.why]||reasons.chain};
 }
