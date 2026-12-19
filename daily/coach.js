@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=217';
+import {pieceCanvas} from './illustration.js?v=218';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
@@ -8,7 +8,7 @@ const PIECES=[
  ['hearts','heart0','Sweethearts','Sweethearts share one octopus.'],
  ['holes','hole0','Burrows','Matching burrows connect underground.'],
  ['clouds','cloud','Grumps','Two grumps never share an octopus.'],
- ['tags','tag3','Name tags','A name tag gives an octopus’s exact count.']
+ ['tags','tag3','Name tags','A name tag says how many squares its octopus covers.']
 ];
 const BASICS=[
  ['jar22','Jar taps','Tap a jar if it’s ready.'],
@@ -89,7 +89,7 @@ export class Cards{
       const D=document.documentElement.dataset.theme==='dark'?'dark':'light';
       for(const [i,name] of ['start','board'].entries()){
         if(i){const a=document.createElement('span');a.className='jc-arrow';a.textContent='→';pics.append(a)}
-        const img=document.createElement('img');img.alt='';img.src='img/card-'+name+'-'+D+'.webp?v=217';pics.append(img)
+        const img=document.createElement('img');img.alt='';img.src='img/card-'+name+'-'+D+'.webp?v=218';pics.append(img)
       }
       btn.textContent='Let’s play';
       card.append(h,pics,rulesList(),go);el.replaceChildren(dim,card);el.hidden=false;

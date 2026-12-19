@@ -1,4 +1,4 @@
-import {Drawing} from './illustration.js?v=217';
+import {Drawing} from './illustration.js?v=218';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -63,7 +63,7 @@ export class Controls {
     const r=this.run.view,W=this.b.w;
     for(const j of r.jars){
       const row=1+Math.floor(j.p/(W+1)),col=1+j.p%(W+1);
-      const detail=j.bad?'Check surrounding arms':j.left?j.left+' more arm'+(j.left===1?'':'s')+' needed':'No more arms needed';
+      const detail=j.left<0?(j.count===0?'Nothing to eat in this jar':'No jam left in this jar'):j.bad?'The jam can’t be finished now':j.count===0?'Nothing to eat':(j.count-j.left)+' of '+j.count+(j.count===1?' square':' squares')+' turned in';
       this.buttons['pin'+j.p].setAttribute('aria-label','Jar at row '+row+', column '+col+'. '+detail+(j.fill.length?'. Tap to fill '+j.fill.length+' square'+(j.fill.length===1?'':'s'):''))
     }
     for(const c of this.b.cells){
@@ -230,4 +230,4 @@ export class Controls {
     this.press(null)
   }
 }
-import {readBoard} from './rules.js?v=217';
+import {readBoard} from './rules.js?v=218';

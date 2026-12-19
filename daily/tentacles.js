@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,choosePose,hatInk} from './faces.js?v=217';
+import {portrait,behind,castHead,features,choosePose,hatInk} from './faces.js?v=218';
 const pi=Math.PI,turn=2*pi;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
