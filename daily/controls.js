@@ -1,4 +1,4 @@
-import {Drawing} from './illustration.js?v=212';
+import {Drawing} from './illustration.js?v=217';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -123,6 +123,11 @@ export class Controls {
     hint.style.bottom=b<this.drawing.height/2?'5px':'auto';
     hint.style.top=b<this.drawing.height/2?'auto':'5px'
   }
+  // Where a square or a jar sits on the screen, and how much room it takes.
+  spot(q){
+    const d=this.drawing,r=this.box.getBoundingClientRect(),[x,y]=q.pin!=null?d.point(q.pin):d.center(q.c);
+    return {x:r.left+(x+43)*r.width/d.width,y:r.top+(y+43+d.cap)*r.height/d.height,r:(q.pin!=null?30:42)*r.width/d.width}
+  }
   coords(e){
     const r=this.box.getBoundingClientRect(),d=this.drawing;
     const a=((e.clientX-r.left)*d.width/r.width-43)/100,b=((e.clientY-r.top)*d.height/r.height-43-d.cap)/100;
@@ -165,7 +170,9 @@ export class Controls {
       const j=this.run.view.jars.find(j=>j.p===q.pin);
       if(!j.fill.length){
         this.press(null);
-        this.tip(j.bad?'Check the squares around this jar.':j.free.length?'Not yet, there’s still more than one way to fill these squares.':'All its squares are filled.');
+        const why=j.left<0?(j.count===0?'Oops, nothing to eat in that jar, avoid it!':'Oh no, this jar doesn’t have any jam left!')
+          :j.bad?'Uh oh, the jam can’t be finished now!':j.free.length?'Not yet, there’s still more than one way to fill these squares.':'';
+        if(why)this.tip(why,{pin:q.pin});
         return
       }
       this.perform(()=>{
@@ -223,4 +230,4 @@ export class Controls {
     this.press(null)
   }
 }
-import {readBoard} from './rules.js';
+import {readBoard} from './rules.js?v=217';

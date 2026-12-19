@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,choosePose,hatInk} from './faces.js';
+import {portrait,behind,castHead,features,choosePose,hatInk} from './faces.js?v=217';
 const pi=Math.PI,turn=2*pi;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
@@ -404,7 +404,7 @@ export function jars(x,school,night,now,still){
     if(!home){
       x.rotate((j.p%2?1:-1)*Math.sin(2*pi*q)*settle*(j.bad?.16:.054));
       x.scale(1+.064*settle,1-.04*settle);
-      if(j.bad&&j.count===0&&badEmpty.complete&&badEmpty.naturalWidth)x.drawImage(badEmpty,f*134,0,134,185,-67/3,-89/3,134/3,185/3);
+      if(j.bad&&(j.count===0||j.left<0)&&badEmpty.complete&&badEmpty.naturalWidth)x.drawImage(badEmpty,f*134,0,134,185,-67/3,-89/3,134/3,185/3);
       else paint(x,j.bad?'bad'+f:'j'+f+j.count+j.left);
     }else{
       const {h,layers}=home;
