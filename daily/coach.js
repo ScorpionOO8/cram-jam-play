@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=220';
+import {pieceCanvas} from './illustration.js?v=221';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
@@ -85,14 +85,8 @@ export class Cards{
       card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','jc-t');
       const dim=document.createElement('div');dim.className='jc-dim';
       const h=document.createElement('h2');h.id='jc-t';h.textContent='How to play';h.tabIndex=-1;
-      const pics=document.createElement('div');pics.className='jc-pics';pics.setAttribute('aria-hidden','true');
-      const D=document.documentElement.dataset.theme==='dark'?'dark':'light';
-      for(const [i,name] of ['start','board'].entries()){
-        if(i){const a=document.createElement('span');a.className='jc-arrow';a.textContent='→';pics.append(a)}
-        const img=document.createElement('img');img.alt='';img.src='img/card-'+name+'-'+D+'.webp?v=220';pics.append(img)
-      }
       btn.textContent='Let’s play';
-      card.append(h,pics,rulesList(),go);el.replaceChildren(dim,card);el.hidden=false;
+      card.append(h,rulesList(),go);el.replaceChildren(dim,card);el.hidden=false;
       h.focus({preventScroll:true})
     }else{
       el.className='mech';
@@ -105,15 +99,6 @@ export class Cards{
       this.place()
     }
   }
-  // A piece card sits between the top buttons and the board, or over the board tools when a tall board leaves no room.
-  place(){
-    if(this.current==null||this.current==='rules')return;
-    const card=this.el.querySelector('.jc');if(!card)return;
-    const head=document.querySelector('.game-head')?.getBoundingClientRect(),board=document.getElementById('surface')?.getBoundingClientRect(),tools=document.getElementById('actions')?.getBoundingClientRect();
-    const h=card.offsetHeight,low=board?board.top:innerHeight,foot=board?board.bottom:innerHeight;
-    // (in short landscape the buttons stand beside the board, not above and below it)
-    const top=head&&head.bottom<=low+1?head.bottom:8,end=tools&&tools.height&&tools.top>=foot-4?tools.bottom:0;
-    const y=low-top>=h+12?top+(low-top-h)/2:end-foot>=h+8?Math.max(foot+8,end-h):top+6;
-    card.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px'
-  }
+  // A piece card stands in the centre of the screen (its CSS places it).
+  place(){}
 }
