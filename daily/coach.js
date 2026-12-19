@@ -2,7 +2,7 @@ import {pieceCanvas} from './illustration.js?v=224';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
-const RULES=['Fill every square.','Eat all the jam and avoid empty jars.','Don’t make a loop.'];
+const RULES=['Eat all the jam and avoid empty jars.','Fill every square.','Don’t make a loop.'];
 const PIECES=[
  ['flies','fly0','Fireflies','Guide the firefly’s light to its flower.'],
  ['hearts','heart0','Sweethearts','Sweethearts share one octopus.'],
