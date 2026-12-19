@@ -1,5 +1,5 @@
 import {gameLink,longDate} from './model.js?v=221';
-import {card,icon,resultInfo} from './illustration.js?v=221';
+import {card,icon,resultInfo} from './illustration.js?v=224';
 
 import {browserSender,shareResult,shareActions} from './compose.js?v=221';
 

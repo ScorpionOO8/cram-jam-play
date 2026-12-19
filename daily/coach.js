@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=221';
+import {pieceCanvas} from './illustration.js?v=224';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
@@ -40,9 +40,6 @@ export function tutorial(node,B){
   }
   const h=document.createElement('h3');h.textContent='Optional';node.append(h);
   for(const [img,name,line] of BASICS)node.append(row(img,name,line));
-  const p=document.createElement('p');p.className='detail';
-  p.textContent='Your share card keeps your first try. A new puzzle arrives at local midnight.';
-  node.append(p)
 }
 
 // One card at a time. The rules card waits for its button; on a first visit it also names the pieces on the day's board

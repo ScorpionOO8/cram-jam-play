@@ -1,8 +1,8 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=221';
+import {loadArt,decorate,json,dark} from './illustration.js?v=224';
 import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=221';
 import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=221';
 import {Controls} from './controls.js?v=221';
-import {tutorial,Cards,dayPieces} from './coach.js?v=222';
+import {tutorial,Cards,dayPieces} from './coach.js?v=225';
 import {share,prepare,picture,caption} from './share.js?v=221';
 
 const $=id=>document.getElementById(id);
@@ -26,7 +26,9 @@ function write(id,value){
   }
 }
 const storedPrefs=read('settings');
-const prefs={theme:'system',sound:true,warned:false,seenIntro:!!storedPrefs,...storedPrefs};
+const prefs={theme:'system',sound:false,warned:false,seenIntro:!!storedPrefs,...storedPrefs};
+// (no Settings screen: the page follows the device's light or dark setting and stays silent, whatever an older visit chose)
+prefs.theme='system';prefs.sound=false;
 if(!prefs.cards||typeof prefs.cards!=='object')prefs.cards={};
 if(!prefs.tips||typeof prefs.tips!=='object')prefs.tips={};
 function remember(){write('settings',prefs)}
@@ -170,25 +172,11 @@ sheet.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()
 });
 function learn(){
-  if(run)tutorial(open('tutorial','How to play'),run.B)
-}
-function options(){
-  const el=open('settings','Settings');
-  el.innerHTML='<h3>Appearance</h3><div class="pick" role="group" aria-label="Appearance"></div><button class="setting" role="switch">Sound effects<i aria-hidden="true"></i></button><p class="detail"></p>';
-  const group=el.querySelector('.pick');
-  const choose=()=>{for(const option of group.children)option.setAttribute('aria-pressed',option.value===prefs.theme)};
-  for(const name of ['System','Light','Dark']){
-    const b=document.createElement('button');b.textContent=name;b.value=name.toLowerCase();
-    b.onclick=()=>{prefs.theme=b.value;choose();appearance();remember()};group.append(b)
-  }
-  choose();
-  const audio=el.querySelector('.setting');
-  const refresh=()=>audio.setAttribute('aria-checked',prefs.sound);
-  audio.onclick=()=>{prefs.sound=!prefs.sound;refresh();remember();chime([523,659])};refresh();
-  el.querySelector('.detail').textContent=saving?'Progress stays in this browser. The full game has its own save.':'Your browser is blocking saves. Progress lasts until you close this page.'
+  if(!run)return;
+  const node=open('tutorial','How to play');tutorial(node,run.B)
 }
 for(const b of document.querySelectorAll('[data-open]')){
-  const start={tutorial:learn,settings:options};
+  const start={tutorial:learn};
   b.onclick=start[b.dataset.open]
 }
 

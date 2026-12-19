@@ -1,4 +1,4 @@
-import {Drawing} from './illustration.js?v=221';
+import {Drawing} from './illustration.js?v=224';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {

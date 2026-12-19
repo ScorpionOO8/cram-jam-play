@@ -64,7 +64,7 @@ export function icon(name) {
   return '<svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" class="icon">'+icons[name]+'</svg>';
 }
 export function decorate(root){
-  for(const el of root.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
+  for(const el of root.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)+(el.dataset.label?'<span>'+el.dataset.label+'</span>':'');
 }
 export function rounded(x,u,v,w,h,r,fill,line,width=1) {
   x.beginPath();x.roundRect(u,v,w,h,r);
