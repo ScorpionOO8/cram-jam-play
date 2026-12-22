@@ -1,6 +1,6 @@
 // The public board supplies only the marks the player has made. A connected
 // set of arms keeps its own character as it grows, splits and meets others.
-import {paintCast} from './tentacles.js?v=231';
+import {paintCast} from './tentacles.js?v=232';
 
 const ago=-100000;
 const clamp=x=>Math.min(1,Math.max(0,x));

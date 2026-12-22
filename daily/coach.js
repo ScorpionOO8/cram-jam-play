@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=231';
+import {pieceCanvas} from './illustration.js?v=232';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.

@@ -245,7 +245,7 @@ export function hintFor(B,V,answer) {
   if(i>=0){
     const [p,n]=B.tags[i],mate=B.tags.find(([t,m])=>t!==p&&m!==n&&next.at[t]===next.at[p]);
     return mate?lead(c,'Keep different tags on different octopi by filling in the dotted square.',{rings:[p,mate[0]]}):
-      lead(c,'This octopus fills exactly '+many(n,'square')+'. Follow the dots!',{rings:[p]})
+      lead(c,'The other way makes this octopus too '+(next.tags[i].have>n?'big':'small')+' for its tag. Follow the dots!',{rings:[p]})
   }
   i=next.flies.findIndex(f=>f.bad);
   if(i>=0)return lead(c,'The light must bounce off the dotted square to reach its flower!',{doors:B.flies[i]});

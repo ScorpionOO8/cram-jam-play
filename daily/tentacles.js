@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=231';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=232';
 const pi=Math.PI,turn=2*pi;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
@@ -398,7 +398,10 @@ export function jars(x,school,night,now,still){
     const age=now-(school.jarBeats.get(j.p)??-1e5),q=still?1:clamp(age/380);
     const settle=Math.sin(pi*q)*(1-q*.6);
     const size=j.left<=0?.8924:j.left===4?.952:j.left===3?.943:.92;
-    x.save();x.translate(x0,y0);x.scale(size,size);
+    x.save();x.translate(x0,y0);
+    const no=!still&&school.refused?.[0]===j.p?clamp((now-school.refused[1])/420):1;
+    if(no<1){const u=(1-no)*Math.sin(no*8.94);x.translate(u*3.4,22);x.rotate(u*.1);x.translate(0,-22)}
+    x.scale(size,size);
     if(!home){
       x.rotate((j.p%2?1:-1)*Math.sin(2*pi*q)*settle*(j.bad?.16:.054));
       x.scale(1+.064*settle,1-.04*settle);
