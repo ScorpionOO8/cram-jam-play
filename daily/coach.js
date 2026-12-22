@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=230';
+import {pieceCanvas} from './illustration.js?v=231';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
@@ -13,7 +13,7 @@ const PIECES=[
 ];
 const BASICS=[
  ['jar22','Jar taps','Just as many scoops left as open squares? Tap the jar to fill them all! Empty jars work too.'],
- ['crown','Crowns','Finish in few taps to win a crown! Jar taps help. Just skip the Hint button. After a hint, tap Clear to try for the crown again.']
+ ['crown','Crowns','To win a crown, tap jars that fill 2 or more squares first, and skip the Hint button. After a hint, tap Clear to try for the crown again.']
 ];
 export const dayPieces=B=>PIECES.filter(([k])=>B[k].length).map(([k])=>k);
 
