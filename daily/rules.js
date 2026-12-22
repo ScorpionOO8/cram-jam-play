@@ -164,37 +164,90 @@ export function solve(B,initial=B.empty()) {
   }
 }
 
-// The game's hint lines, as a player meets them before the Jar taps card: one marked square at a time.
-const reasons={
-  loop:'Joining these would send an octopus loopy!',
-  hearts:'This is the only way the sweethearts can meet!',
-  clouds:'Careful! That puts two grumps on one octopus.',
-  flies:'Turn this square to bounce the light along!',
-  chain:'Only one way works here!'
-};
+// The game's words. Jam is counted in scoops, everywhere.
+const many=(n,word)=>n+' '+word+(n===1?'':'s');
+export const scoops=n=>many(n,'scoop');
+export const jamFor=(left,open)=>scoops(left)+' for '+many(open,'square');
+// What a tap on this jar would do.
+export const jarGo=j=>j.left>0?jamFor(j.left,j.free.length)+'. Tap the jar!':
+  (j.count===0?'No jam here':'No jam left here')+'. Tap the jar to turn its squares away!';
+// Why it turned a tap down.
+export function jarWhy(j){
+  if(j.left<0)return jarOver(j);
+  if(j.bad)return jarLeft(j);
+  return j.fill.length||!j.free.length?'':'Not yet! Only '+jamFor(j.left,j.free.length)+'.'
+}
+export const jarOver=j=>j.count===0?'Oh no, there’s no jam here!':'Oh no, there’s not enough jam here!';
+export const jarLeft=j=>'Uh oh, leftovers! '+(j.free.length?jamFor(j.left,j.free.length)+'.':scoops(j.left)+' and no squares left.');
+// Does this loop go in at one burrow and out at its match?
+export function tunnel(B,V,loop){
+  const at=p=>loop.some(c=>B.edges[c][V[c]].includes(p));
+  return B.holes.some(([a,b])=>at(a)&&at(b))
+}
+
+// The game's hint lines. A hint names a jar to tap (pin), or one square (c) and which way it goes (v): an empty one gets dots, a
+// wrong one is rose. squares: what it tints. rings and doors: the pieces it talks about. Each line says why, then what to tap.
 const touches=(B,c,p)=>B.edges[c][1].includes(p)||B.edges[c][2].includes(p);
 export function hintFor(B,V,answer) {
   const view=readBoard(B,V),wrong=B.cells.filter(c=>V[c]&&V[c]!==answer[c]);
   if(wrong.length){
-    // A square that's wrong: name the trouble it shows, if it shows any.
+    // A square that's wrong: name the trouble it shows, if it shows any. A tap turns \ to /, and two turn / to \.
+    const fix=(c,text,rings=[])=>({c,v:answer[c],wrong:true,squares:[c],rings,
+      text:text+(V[c]===1?' Tap the marked square.':' Tap the marked square twice.')});
     const looped=wrong.find(c=>view.loops.includes(c));
-    if(looped!=null)return {c:looped,v:answer[looped],text:'This octopus is going loopy!'};
-    for(const j of view.jars){
-      if(!j.bad)continue;
-      const c=wrong.find(c=>touches(B,c,j.p));
-      if(c!=null)return {c,v:answer[c],ring:j.p,text:j.left<0?'This jar doesn’t have any jam left.':'There’s still jam in this jar!'};
+    if(looped!=null)return fix(looped,'This octopus made a loop!',tunnel(B,V,view.loops)?B.holes.flat().filter(p=>view.loops.some(c=>B.edges[c][V[c]].includes(p))):[]);
+    for(const over of [true,false])for(const j of view.jars){
+      if(!j.bad||j.left<0!==over)continue;
+      const c=wrong.find(c=>over?B.edges[c][V[c]].includes(j.p):touches(B,c,j.p)&&!B.edges[c][V[c]].includes(j.p));
+      if(c==null)continue;
+      const eating=j.count-j.left;
+      return fix(c,over?(j.count===0?'There’s no jam here!':'Only '+scoops(j.count)+' for '+(eating===1?'1 octopus':eating+' octopi')+'!'):
+        j.free.length?scoops(j.left)+' for only '+many(j.free.length,'square')+'!':scoops(j.left)+' left in this jar!',[j.p])
     }
-    return {c:wrong[0],v:answer[wrong[0]],text:'This one’s turned the wrong way. Flip it!'};
+    return fix(wrong[0],'Wrong way!')
   }
+  // A jar that can finish: several squares take one tap on the jar, a single one gets the dots.
   const j=bestJar(view);
-  if(j&&j.fill.length)return {c:j.fill[0][0],v:j.fill[0][1],ring:j.p,text:j.left?'Still jam in this jar!':'Nothing left to eat!'};
+  if(j&&j.fill.length>1)return {pin:j.p,squares:j.fill.map(([c])=>c),rings:[j.p],text:jarGo(j)};
+  const lead=(c,text,more={})=>({c,v:answer[c],squares:[c],...more,text});
+  if(j?.fill.length)return lead(j.fill[0][0],j.left?jamFor(1,1)+'. Follow the dots to the jar!':
+    (j.count===0?'There’s no jam here.':'No jam left in this jar.')+' Follow the dots away from it!',{rings:[j.p]});
   const q=probe(B,V,view);
   if(!q)return null;
-  const c=q.c,v=answer[c];
-  if(q.why==='jar'&&q.pin!=null)return {c,v,ring:q.pin,text:B.edges[c][v].includes(q.pin)?'Still jam in this jar!':'Nothing left to eat!'};
-  if(q.why==='tags'){
-    const i=B.tags.findIndex(([p])=>p===q.pin),n=i<0?0:B.tags[i][1],have=q.other?.tags[i]?.have??0;
-    return {c,v,text:have>n?'That would make this octopus '+have+(have===1?' square':' squares')+' big, but its tag says '+n+'!':'Its tag says '+n+'!'};
+  if(!q.v){
+    // Nothing breaks a rule at once. Follow each light back from its flower, then look for two tags that must stay apart.
+    for(const doors of B.flies){
+      const [from,flower]=doors,c=beam(B,V,flower).next;
+      if(c==null)continue;
+      const other=V.slice();other[c]=3-answer[c];
+      const {exit}=beam(B,other,flower);
+      if(exit!==null&&exit!==from)return lead(c,beam(B,V,from).next===c?'The light must bounce off the dotted square to reach its flower!':
+        'Trace the light back from its flower. It must bounce off the dotted square!',{doors})
+    }
+    for(const c of B.cells){
+      if(V[c]||B.tags.length<2)continue;
+      const other=V.slice();other[c]=3-answer[c];
+      const {at}=readBoard(B,other),pair=B.tags.flatMap(([p,n],i)=>B.tags.slice(i+1).filter(([t,m])=>m!==n&&at[t]===at[p]).map(([t])=>[p,t]))[0];
+      if(pair)return lead(c,'Keep different tags on different octopi by filling in the dotted square.',{rings:pair})
+    }
   }
-  return {c,v,text:reasons[q.why]||reasons.chain};
+  const c=q.c,v=answer[c],other=V.slice();other[c]=3-v;
+  const next=readBoard(B,other),bad=k=>next[k].findIndex(p=>(p.state??p)==='bad'||p.bad);
+  if(next.loops.length){
+    const under=tunnel(B,other,next.loops);
+    return lead(c,'The other way makes a loop'+(under?' through the burrows':'')+'. Follow the dots!',
+      {rings:under?B.holes.flat().filter(p=>next.loops.some(c=>B.edges[c][other[c]].includes(p))):[]})
+  }
+  let i=bad('hearts');
+  if(i>=0)return lead(c,'The sweethearts must pass through the dotted square to meet!',{rings:B.hearts[i]});
+  if(bad('clouds')>=0)return lead(c,'Keep the grumps on different octopi by filling in the dotted square.',{rings:B.clouds.filter((_,k)=>next.clouds[k]==='bad')});
+  i=bad('tags');
+  if(i>=0){
+    const [p,n]=B.tags[i],mate=B.tags.find(([t,m])=>t!==p&&m!==n&&next.at[t]===next.at[p]);
+    return mate?lead(c,'Keep different tags on different octopi by filling in the dotted square.',{rings:[p,mate[0]]}):
+      lead(c,'This octopus fills exactly '+many(n,'square')+'. Follow the dots!',{rings:[p]})
+  }
+  i=next.flies.findIndex(f=>f.bad);
+  if(i>=0)return lead(c,'The light must bounce off the dotted square to reach its flower!',{doors:B.flies[i]});
+  return lead(c,'Only one way works here! Follow the dots!')
 }

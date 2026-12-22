@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=227';
-import {makeBoard,readBoard,hintFor,solve} from './rules.js?v=227';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=227';
-import {Controls} from './controls.js?v=227';
-import {tutorial,Cards,dayPieces} from './coach.js?v=227';
-import {share,prepare,picture,caption} from './share.js?v=227';
+import {loadArt,decorate,json,dark} from './illustration.js?v=230';
+import {makeBoard,readBoard,hintFor,solve,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=230';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=230';
+import {Controls} from './controls.js?v=230';
+import {tutorial,Cards,dayPieces} from './coach.js?v=230';
+import {share,prepare,picture,caption} from './share.js?v=230';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -55,9 +55,11 @@ function notify(message,ms=2600) {
   $('snack').textContent=message;$('snack').hidden=!message;
   if(message)noticeTimer=setTimeout(()=>{$('snack').hidden=true},ms)
 }
+// The day picks its place and one of three views of it, as in the game.
+const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
-  const scene=run?.B.scene??0;
-  $('country').style.backgroundImage='url("img/scene'+scene+Number(dark())+Number(wide.matches)+'.webp?v=126")';
+  const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=230")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -92,7 +94,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=214';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=230';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -189,97 +191,126 @@ function leave(){
   active=run=controls=answer=null;lastTick=null;
   pendingAnswer?.terminate();pendingAnswer=null;
   notify('');$('hint').hidden=true;$('announce').textContent='';
-  hideBubble();quiet();cards.clear();seen={full:false,loop:false,over:0,bad:{}}
+  hideBubble();quiet();cards.clear();seen=calm()
 }
 
 // A word beside a square or a jar. It never takes a touch and leaves at the next one.
-let bubbleEl=null,bubbleTimer=0,seen={full:false,loop:false,over:0,bad:{}};
+let bubbleEl=null,bubbleTimer=0;
 function hideBubble(){clearTimeout(bubbleTimer);if(bubbleEl)bubbleEl.hidden=true}
 for(const evt of ['pointerdown','keydown'])document.addEventListener(evt,hideBubble,true);
 window.addEventListener('resize',hideBubble);
-function bubble(text,q,ms=4200){
+// A number stays on one line with what it counts.
+const together=t=>t.replace(/(\d) (?=scoop|octop|square)/g,'$1\u00a0');
+// spots are points on the board that the words are about: the bubble stands above all of them, or else below.
+function bubble(text,q,ms=4200,spots=[]){
   if(!controls||!q)return;
   if(!bubbleEl){
     bubbleEl=document.createElement('div');bubbleEl.id='nudge';bubbleEl.hidden=true;bubbleEl.setAttribute('aria-hidden','true');
     bubbleEl.innerHTML='<span></span><svg viewBox="0 0 20 11" width="20" height="11"><path d="M2 .5L10 9.2 18 .5"/></svg>';
     document.body.append(bubbleEl)
   }
-  const at=controls.spot(q),el=bubbleEl,pad=10;
-  el.firstChild.textContent=text;el.hidden=false;el.classList.remove('below','loose');el.style.left='0px';el.style.top='0px';
-  const w=el.offsetWidth,h=el.offsetHeight,floor=Math.max(pad,$('stage').getBoundingClientRect().top+4);
-  let top=at.y-at.r-10-h,below=false,loose=false;
-  if(top<floor){top=at.y+at.r+10;below=true}
+  const at=controls.spot(q),el=bubbleEl,pad=10,stage=$('stage').getBoundingClientRect();
+  el.firstChild.textContent=together(text);el.hidden=false;el.classList.remove('below','loose');el.style.left='0px';el.style.top='0px';
+  // Only as wide as its longest line.
+  el.style.width='';el.style.animation='none';
+  const range=document.createRange();range.selectNodeContents(el.firstChild);
+  const line=Math.max(...[...range.getClientRects()].map(r=>r.width)),box=getComputedStyle(el);
+  el.style.width=Math.ceil(line+parseFloat(box.paddingLeft)+parseFloat(box.paddingRight))+1+'px';
+  const w=el.offsetWidth,h=el.offsetHeight,floor=Math.max(pad,stage.top+4);
+  let x=at.x,top=at.y-at.r-10-h,below=false,loose=false;
+  const pts=spots.map(p=>controls.screen(p,26)),near=list=>list.sort((a,b)=>Math.abs(a.x-at.x)-Math.abs(b.x-at.x))[0];
+  const over=pts.length&&near(pts.filter(p=>p.y-Math.min(...pts.map(p=>p.y))<1)),under=pts.length&&near(pts.filter(p=>Math.max(...pts.map(p=>p.y))-p.y<1));
+  if(over&&over.y-over.r-10-h>=floor){x=over.x;top=over.y-over.r-10-h}
+  else if(under&&under.y+under.r+10+h<=stage.bottom-4){x=under.x;top=under.y+under.r+10;below=true}
+  else if(top<floor){top=at.y+at.r+10;below=true}
   if(top+h>innerHeight-pad){top=Math.max(floor,innerHeight-pad-h);loose=true}
-  const left=Math.max(pad,Math.min(innerWidth-pad-w,at.x-w/2));
+  const left=Math.max(pad,Math.min(innerWidth-pad-w,x-w/2));
   el.classList.toggle('below',below);el.classList.toggle('loose',loose);
-  el.style.left=left+'px';el.style.top=top+'px';el.style.setProperty('--tx',Math.max(20,Math.min(w-20,at.x-left))+'px');
-  el.style.animation='none';void el.offsetHeight;el.style.animation='';
+  el.style.left=left+'px';el.style.top=top+'px';el.style.setProperty('--tx',Math.max(20,Math.min(w-20,x-left))+'px');
+  void el.offsetHeight;el.style.animation='';
   $('announce').textContent=text;
   clearTimeout(bubbleTimer);bubbleTimer=setTimeout(hideBubble,ms)
 }
-// The first three loops and overfull jars get a word as they happen. After that the red says enough.
+// The first three mistakes of each kind get a word. After that the red says enough.
 function early(kind){
   const n=prefs.tips[kind]||0;if(n>=3)return false;
   prefs.tips[kind]=n+1;remember();return true
 }
+// What a mistake is about: the corners of a loop, or the way of a light.
+const loopSpots=v=>v.loops.flatMap(c=>run.B.edges[c][run.state.values[c]]).map(p=>controls.drawing.point(p));
+const lightSpots=i=>[controls.drawing.door(run.B.flies[i][0]),...run.view.flies[i].route.map(c=>controls.drawing.center(c))];
+const inLoop=v=>({c:v.loops.includes(run.state.last)?run.state.last:v.loops[0]});
 // What still stands between a full board and a win, and where it is.
-function trouble(B,v,last){
-  if(v.loops.length)return ['An octopus is going loopy. Break him out.',{c:v.loops.includes(last)?last:v.loops[0]}];
+function trouble(){
+  const {B,view:v}=run;
+  if(v.loops.length)return [tunnel(B,run.state.values,v.loops)?'An octopus made a loop through the burrows. Flip a square to break it.':'An octopus made a loop. Flip a square to break it.',inLoop(v),loopSpots(v)];
   for(const j of v.jars){
-    if(j.left<0)return ['This jar doesn’t have any jam left.',{pin:j.p}];
-    if(j.bad)return ['There’s still jam in this jar.',{pin:j.p}]
+    if(j.left<0)return [j.count===0?'There’s no jam here.':'Only '+scoops(j.count)+' for '+(j.count-j.left)+' octopi here.',{pin:j.p}];
+    if(j.bad)return ['Still '+scoops(j.left)+' left in this jar.',{pin:j.p}]
   }
   let i=v.clouds.indexOf('bad');
   if(i>=0)return ['Two grumps are stuck on one octopus!',{pin:B.clouds[i]}];
   i=v.tags.findIndex(t=>t.state!=='done');
-  if(i>=0){const t=v.tags[i];return ['This octopus covers '+t.have+(t.have===1?' square':' squares')+', but its tag says '+B.tags[i][1]+'.',{pin:B.tags[i][0]}]}
+  if(i>=0){const {have}=v.tags[i];return ['This octopus covers '+have+(have===1?' square':' squares')+', but its tag says '+B.tags[i][1]+'.',{pin:B.tags[i][0]}]}
   i=v.hearts.findIndex(h=>h!=='done');
-  if(i>=0)return ['These sweethearts are still apart!',{pin:B.hearts[i][0]}];
+  if(i>=0)return ['These sweethearts are on different octopi. Join them up!',{pin:B.hearts[i][0]}];
   i=v.flies.findIndex(f=>!f.lit);
-  if(i>=0)return ['This light hasn’t found its flower yet!',{c:B.flies[i][0]>>2}];
-  return null
+  return i>=0?['This light hasn’t found its flower yet!',{door:B.flies[i][0]},lightSpots(i)]:null
 }
-// Like the game for a Normal player: a mistake gets a word only if it is still there 2 s later, the first three of each
-// kind; a full board that isn't solved says "So close!" after 0.8 s.
-let later=[];
-function wait(ms,f){const r=run;later.push(setTimeout(()=>{if(run!==r||!run||run.done||!$('hint').hidden||document.hidden||document.querySelector('dialog[open]'))return;f()},ms))}
-function quiet(){for(const t of later)clearTimeout(t);later=[]}
-function bads(B,v){
-  const o={};if(v.loops.length)o.loop=1;
-  v.clouds.forEach((c,i)=>{if(c==='bad')o['fe'+i]=1});
-  v.tags.forEach((t,i)=>{if(t.state==='bad')o['tag'+i]=1});
-  v.hearts.forEach((h,i)=>{if(h==='bad')o['fr'+i]=1});
-  v.flies.forEach((f,i)=>{if(f.bad)o['fly'+i]=1});
-  return o
+// A mistake gets its word only if it is still there 2 s later. A full board that isn't solved says "So close!" after 0.8 s.
+const calm=()=>({full:false,loop:false,over:0,lack:0,bad:[]});
+let seen=calm(),pending=0;
+function quiet(){clearTimeout(pending);pending=0}
+function later(ms,f){
+  quiet();const r=run;
+  pending=setTimeout(()=>{pending=0;if(run===r&&run&&!run.done&&$('hint').hidden&&!document.hidden&&!document.querySelector('dialog[open]'))f()},ms)
 }
-function say(key){
-  const v=run.view,B=run.B,last=run.state.last;
-  if(v.complete)return;
-  if(key==='loop'){if(v.loops.length&&early('loop'))bubble('Oh no, this octopus is going loopy! Break him out.',{c:v.loops.includes(last)?last:v.loops[0]},5200);return}
-  const k=key.replace(/\d+$/,''),i=+key.slice(k.length);
-  if(!bads(B,v)[key]||!early(k))return;
-  if(k==='fe')bubble('Uh oh, two grumps are sharing this octopus!',{pin:B.clouds[i]},5200);
-  else if(k==='tag'){const t=v.tags[i],n=B.tags[i][1];bubble(t.have>n?'Whoa, this octopus grew too big! Its tag says '+n+'.':'This octopus is boxed in. It can’t reach '+n+(n===1?' square':' squares')+' now!',{pin:B.tags[i][0]},5200)}
-  else if(k==='fr')bubble('Oh no, these sweethearts can’t meet now!',{pin:B.hearts[i][0]},5200);
-  else if(k==='fly')bubble('Oops, this light is heading the wrong way!',{c:B.flies[i][0]>>2},5200)
+// find gives the words, the place and the spots while the mistake is still on the board, else nothing.
+function mistake(kind,find){later(2000,()=>{const t=find();if(t&&early(kind))bubble(t[0],t[1],5200,t[2])})}
+function pieces(v){
+  const bad=[];
+  for(const [k,list] of [['fe',v.clouds],['tag',v.tags],['fr',v.hearts],['fly',v.flies]])
+    list.forEach((o,i)=>{if((o.state??o)==='bad'||o.bad)bad.push(k+i)});
+  return bad
+}
+function pieceWords(key){
+  const {B,view:v}=run,k=key.replace(/\d+$/,''),i=+key.slice(k.length);
+  if(!pieces(v).includes(key))return null;
+  if(k==='fe')return ['Uh oh, two grumps are sharing this octopus!',{pin:B.clouds[i]}];
+  if(k==='tag'){
+    const n=B.tags[i][1];
+    return [v.tags[i].have>n?'Whoa, this octopus grew too big! Its tag says '+n+'.':'This octopus is boxed in. It can’t reach '+n+(n===1?' square':' squares')+' now!',{pin:B.tags[i][0]}]
+  }
+  if(k==='fr')return ['Oh no, these sweethearts can’t share an octopus now!',{pin:B.hearts[i][0]}];
+  return ['Oops, this light is heading the wrong way!',{door:B.flies[i][0]},lightSpots(i)]
 }
 function watch(){
-  if(!run||run.done){seen={full:false,loop:false,over:0,bad:{}};quiet();return}
-  const v=run.view,B=run.B,last=run.state.last,full=v.complete,bad=bads(B,v),was=seen.bad||{};
-  let over=0,jar=null;
-  for(const j of v.jars)if(j.left<0){over++;if(!jar||last>=0&&B.corners[j.p].some(([c])=>c===last))jar=j}
-  if(full&&!seen.full)wait(800,()=>{const t=run.view.complete&&trouble(run.B,run.view,run.state.last);if(t)bubble('So close! '+t[0],t[1],5200)});
-  else if(!full){
-    for(const k in bad)if(!was[k])wait(2000,()=>say(k));
-    if(over>seen.over&&jar){const p=jar.p,none=jar.count===0;wait(2000,()=>{const j=run.view.jars.find(j=>j.p===p);if(!run.view.complete&&j&&j.left<0&&early(none?'empty':'over'))bubble(none?'Oops, nothing to eat in that jar. Steer clear!':'Oh no, this jar doesn’t have any jam left!',{pin:p})})}
-  }
-  seen={full,loop:!!bad.loop,over,bad}
+  if(!run||run.done){seen=calm();quiet();return}
+  const {B,view:v}=run,V=run.state.values,last=run.state.last;
+  const full=v.complete,loop=v.loops.length>0,bad=pieces(v),fresh=bad.find(k=>!seen.bad.includes(k));
+  const over=v.jars.filter(j=>j.left<0),lack=v.jars.filter(j=>j.bad&&j.left>=0),was=seen;
+  // Of several jars in trouble, talk about the one the last square touched.
+  const near=(list,into)=>list.find(j=>last>=0&&V[last]&&B.edges[last][into?V[last]:3-V[last]].includes(j.p))||list[0];
+  const jar=p=>run.view.jars.find(j=>j.p===p);
+  if(full&&!was.full)later(800,()=>{const t=run.view.complete&&trouble();if(t)bubble('So close! '+t[0],t[1],5200,t[2])});
+  else if(loop&&!was.loop&&!full)mistake('loop',()=>{const v=run.view;return v.loops.length&&
+    [tunnel(B,run.state.values,v.loops)?'Oh no, a loop through the burrows! Flip a square to break it.':'Oh no, this octopus is going loopy! Flip a square to break the loop.',inLoop(v),loopSpots(v)]});
+  else if(over.length>was.over&&!full){const {p,count}=near(over,true);mistake(count?'over':'empty',()=>{const j=jar(p);return j.left<0&&[jarOver(j),{pin:p}]})}
+  else if(fresh&&!full)mistake(fresh.replace(/\d+$/,''),()=>pieceWords(fresh));
+  else if(lack.length>was.lack&&!full){const {p}=near(lack,false);mistake('lack',()=>{const j=jar(p);return j.bad&&j.left>=0&&[jarLeft(j),{pin:p}]})}
+  seen={full,loop,over:over.length,lack:lack.length,bad}
 }
 
 function dismiss(){
   $('hint').hidden=true;if(controls?.drawing.hint)controls.updateHint(null)
 }
 $('dismiss').onclick=dismiss;
+// A hint leaves at the next touch. If that touch is on its dotted square, the square fills the way the dots point.
+for(const evt of ['pointerdown','keydown'])document.addEventListener(evt,e=>{
+  if(!controls)return;
+  controls.dots=controls.drawing.hint;
+  if(!$('hint').hidden&&!e.target.closest?.('#hint')&&!['Shift','Tab'].includes(e.key))dismiss()
+},true);
 // Keep the disabled tools in place through the win animation and result.
 function toolbar(){
   $('targets').inert=run.done;
@@ -292,7 +323,8 @@ function changed(kind){
   dismiss();notify('');toolbar();save();
   if(run.done){
     chime(run.finish.gold?[523,659,784,1047]:[523,659,784]);
-    timer=setTimeout(()=>results(active,run.archived,run),motion.matches?0:440)
+    // Let the win run out across the board, and the last octopus settle in its jar.
+    timer=setTimeout(()=>results(active,run.archived,run),motion.matches?0:Math.max(900,controls.drawing.school.finale)+260)
   }else{
     chime(kind==='undo'?[329.63]:kind==='clear'?[293.66]:[[392,440,493.88,523.25,587.33,659.25][run.cursor%6]]);
     watch()
@@ -316,7 +348,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=227',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=230',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -326,7 +358,7 @@ function suggest(){
     return
   }
   const q=hintFor(run.B,run.state.values,answer);if(!q)return;
-  quiet();hideBubble();run.hint();save();toolbar();$('advice').textContent=q.text;$('hint').hidden=false;controls.updateHint(q)
+  quiet();hideBubble();run.hint();save();toolbar();$('advice').textContent=together(q.text);$('hint').hidden=false;controls.updateHint(q)
 }
 $('clue').onclick=()=>{
   suggest()
@@ -336,7 +368,7 @@ async function enter({redirected=false}={}){
   const seq=++sequence;
   leave();calendarDate=today();
   const key=initial();
-  playfield.hidden=true;$('startup').hidden=false;
+  playfield.hidden=true;$('startup').hidden=false;landscape();
   if(!available(key)){
     document.querySelector('.loading').textContent=calendarDate<0?'Daily starts '+dateLabel(0)+'.':'No puzzle is scheduled for today.';
     return
@@ -353,7 +385,7 @@ async function enter({redirected=false}={}){
       delete archive.progress;
     const finished=archive?.record&&!archive.progress;
     const spec=data[key.d],artSeed=+key.day.replaceAll('-','');
-    run=new Run(makeBoard({...spec,artSeed},shapes[spec.shape]),archive);landscape();
+    run=new Run(makeBoard({...spec,artSeed},shapes[spec.shape]),archive);
     if(finished){
       // Scores from the old calendar predate saved board layouts.
       let values=archive.completed;
@@ -383,7 +415,7 @@ async function enter({redirected=false}={}){
       $('announce').textContent=shortDate(key)+', completed.';
       return results(key,archive)
     }
-    $('announce').textContent=shortDate(key)+(archive?.progress?', resumed.':'.')+' Tap a square or a ready jar.'
+    $('announce').textContent=shortDate(key)+(archive?.progress?', resumed.':'.')+' Tap a square to fill it.'
   }catch(e){if(seq===sequence)loadError()}
 }
 
@@ -427,7 +459,7 @@ async function results(key,archive,now=null){
 $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=189" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=230" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());

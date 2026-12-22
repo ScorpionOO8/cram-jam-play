@@ -1,4 +1,5 @@
-import {Drawing} from './illustration.js?v=227';
+import {Drawing} from './illustration.js?v=230';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=230';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -63,8 +64,10 @@ export class Controls {
     const r=this.run.view,W=this.b.w;
     for(const j of r.jars){
       const row=1+Math.floor(j.p/(W+1)),col=1+j.p%(W+1);
-      const detail=j.left<0?(j.count===0?'Nothing to eat in this jar':'No jam left in this jar'):j.bad?'The jam can’t be finished now':j.count===0?'Nothing to eat':(j.count-j.left)+' of '+j.count+(j.count===1?' square':' squares')+' turned in';
-      this.buttons['pin'+j.p].setAttribute('aria-label','Jar at row '+row+', column '+col+'. '+detail+(j.fill.length?'. Tap to fill '+j.fill.length+' square'+(j.fill.length===1?'':'s'):''))
+      const open=j.fill.length+(j.fill.length===1?' square':' squares');
+      const detail=j.left<0?(j.count===0?'There’s no jam here':'There’s not enough jam here'):j.bad?'Leftovers: '+(j.free.length?jamFor(j.left,j.free.length):scoops(j.left)+' and no squares left'):
+        !j.left?(j.count===0?'No jam here':'No jam left here'):j.free.length?jamFor(j.left,j.free.length):scoops(j.left)+' left';
+      this.buttons['pin'+j.p].setAttribute('aria-label','Jar at row '+row+', column '+col+'. '+detail+(j.fill.length?j.left?'. Tap to fill '+open:'. Tap to turn '+open+' away':''))
     }
     for(const c of this.b.cells){
       const name=['blank','top left to bottom right','top right to bottom left'][this.run.state.values[c]];
@@ -116,17 +119,17 @@ export class Controls {
     this.updateHint()
   }
   updateHint(h=this.drawing.hint){
-    this.drawing.hint=h;this.drawing.draw();
-    if(!h)return;
-    const [a,b]=h.pin!=null?this.drawing.point(h.pin):this.drawing.center(h.c);
-    const hint=document.getElementById('hint');
-    hint.style.bottom=b<this.drawing.height/2?'5px':'auto';
-    hint.style.top=b<this.drawing.height/2?'auto':'5px'
+    if(h!==this.drawing.hint)this.drawing.hintAt=performance.now();
+    this.drawing.hint=h;this.drawing.draw()
   }
-  // Where a square or a jar sits on the screen, and how much room it takes.
+  // Where a point of the board, a square, a jar or a firefly sits on the screen, and how much room it takes.
+  screen([x,y],room=0){
+    const d=this.drawing,r=this.box.getBoundingClientRect();
+    return {x:r.left+(x+43)*r.width/d.width,y:r.top+(y+43+d.cap)*r.height/d.height,r:room*r.width/d.width}
+  }
   spot(q){
-    const d=this.drawing,r=this.box.getBoundingClientRect(),[x,y]=q.pin!=null?d.point(q.pin):d.center(q.c);
-    return {x:r.left+(x+43)*r.width/d.width,y:r.top+(y+43+d.cap)*r.height/d.height,r:(q.pin!=null?30:42)*r.width/d.width}
+    const d=this.drawing;
+    return q.door!=null?this.screen(d.door(q.door),30):q.pin!=null?this.screen(d.point(q.pin),36):this.screen(d.center(q.c),46)
   }
   coords(e){
     const r=this.box.getBoundingClientRect(),d=this.drawing;
@@ -153,9 +156,10 @@ export class Controls {
     if(c>=0)return {c};
     return null
   }
-  press(q){
-    if(this.drawing.selected?.c===q?.c&&this.drawing.selected?.pin===q?.pin)return;
-    this.drawing.selected=q;this.drawing.draw()
+  press(q,hover=false){
+    const s=this.drawing.selected;
+    if(s?.c===q?.c&&s?.pin===q?.pin&&(!q||s.hover===hover))return;
+    this.drawing.selected=q&&{...q,hover};this.drawing.draw()
   }
   perform(fn){
     if(this.run.done)return;
@@ -170,8 +174,7 @@ export class Controls {
       const j=this.run.view.jars.find(j=>j.p===q.pin);
       if(!j.fill.length){
         this.press(null);
-        const why=j.left<0?(j.count===0?'Oops, nothing to eat in that jar. Steer clear!':'Oh no, this jar doesn’t have any jam left!')
-          :j.bad?'Uh oh, nobody can finish this jam now!':j.free.length?'Not yet! These squares could still go more than one way.':'';
+        const why=jarWhy(j);
         if(why)this.tip(why,{pin:q.pin});
         return
       }
@@ -180,7 +183,11 @@ export class Controls {
         if(filled&&j.fill.length>1)this.drawing.showFill(j);
         return filled
       })
-    }else this.perform(()=>this.run.tap(q.c,back))
+    }else{
+      // The first tap on a dotted square goes the way its dots point.
+      const along=!back&&this.dots?.c===q.c&&!this.run.state.values[q.c]&&this.dots.v;
+      this.perform(()=>along?this.run.play([[q.c,along]]):this.run.tap(q.c,back))
+    }
   }
   down(e){
     if(this.run.done||e.button===1)return;
@@ -200,7 +207,7 @@ export class Controls {
   move(e){
     if(this.run.done)return;
     const g=this.g,q=this.coords(e);
-    if(!g){if(e.pointerType==='mouse')this.press(this.hit(q));return}
+    if(!g){if(e.pointerType==='mouse')this.press(this.hit(q),true);return}
     if(e.pointerId!==g.id)return;
     g.far=Math.max(g.far,Math.hypot(q[0]-g.start[0],q[1]-g.start[1]));
     const n=Math.min(120,Math.ceil(Math.hypot(q[0]-g.prev[0],q[1]-g.prev[1])*12));
@@ -230,4 +237,3 @@ export class Controls {
     this.press(null)
   }
 }
-import {readBoard} from './rules.js?v=227';

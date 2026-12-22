@@ -1,6 +1,6 @@
 // The public board supplies only the marks the player has made. A connected
 // set of arms keeps its own character as it grows, splits and meets others.
-import {paintCast} from './tentacles.js?v=221';
+import {paintCast} from './tentacles.js?v=230';
 
 const ago=-100000;
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -119,7 +119,7 @@ export class School {
     this.layout=layout;this.skin=skin;this.b=layout.b;
     this.cast=[];this.owners=[];this.values=this.b.empty();
     this.old=[];this.ghosts=[];this.events=[];this.jarBeats=new Map();
-    this.look=null;this.clock=0;this.time=0;this.last=ago;this.win=ago;
+    this.look=null;this.from=0;this.clock=0;this.time=0;this.last=ago;this.win=ago;
   }
   update(state,view,now,animate){
     const B=this.b,V=state.values,prev=this.values;
@@ -132,7 +132,7 @@ export class School {
     const born=animate?now:ago;
     this.last=born;this.win=view.won?born:ago;
     const recent=state.last>=0?state.last:changes[0];
-    this.look={c:recent};
+    this.look={c:recent};this.from=recent;
     const touched=new Set(changes);
     let delay=0;
     for(const c of changes){
@@ -159,7 +159,8 @@ export class School {
       inherited.set(cells,who);taken.add(who)
     }
     const used=new Set(this.cast.map(o=>o.type));
-    const homes=new Set(view.jars.filter(j=>!j.bad&&j.count>0&&j.left===0).map(j=>j.p));
+    // Nobody climbs into a finished jar during play. On the win each one whose head reaches a jar goes in as its hop comes down.
+    const homes=new Set(view.won?view.jars.filter(j=>j.count>0).map(j=>j.p):[]);
     const cast=[],owners=[];
     for(const cells of groups){
       const old=inherited.get(cells),c=cells.find(n=>touched.has(n))??cells[0];
@@ -178,19 +179,17 @@ export class School {
       const first=old?.first??(born<0?ago:Math.max(now,this.events[c]||0));
       const o={cells,dna,type,shade,anchor,top,tree,first,touch,loop,jar,fresh:!old,
         pose:old?.pose,mask:old?.mask||0,gaze:old?.gaze||[0,0],
-        inside:jar<0?ago:old?.jar===jar?old.inside:born+(!old?245:30),
+        inside:jar<0?ago:old?.jar===jar?old.inside:born+this.ripple(anchor)+258,
         change:changed?c:old.change,merged:changed?pairs.filter(p=>p.cells===cells).length>1:old.merged,
         previous:changed?new Map():old.previous,
         lean:old?.lean,legs:old?.legs};
       // The head can glide only through a shared corner. For a distant split
       // it buds locally so a neck can never stretch across unrelated squares.
-      if(moving&&old.pose&&animate&&old.jar<0&&jar<0){
+      if(old&&old.anchor!==anchor&&old.pose&&animate&&old.jar<0){
         const joint=B.edges[old.anchor][prev[old.anchor]].find(a=>pair.includes(a));
         if(joint!=null&&cells.includes(old.anchor))o.trip={start:now,c:old.anchor,via:joint,tree:trace(B,V,map,old.anchor,-1)};
         else o.reappear=now
-      }else if(!moving&&old){o.trip=old.trip;o.reappear=old.reappear}
-      if(animate&&old&&old.jar>=0&&old.jar!==jar&&pair.includes(old.jar))o.leave={p:old.jar,start:now};
-      else if(old&&!moving)o.leave=old.leave;
+      }else if(old&&old.anchor===anchor){o.trip=old.trip;o.reappear=old.reappear}
       for(const id of cells){
         if(changed&&animate&&this.owners[id]&&prev[id]===V[id]&&this.owners[id].shade!==shade)
           o.previous.set(id,this.owners[id].shade);
@@ -207,11 +206,18 @@ export class School {
     this.cast=cast;this.owners=owners;this.values=V.slice();
     if(!animate)this.rest();
   }
+  // The win runs out from the last square, one octopus after another.
+  ripple(c){
+    const w=this.b.w,a=this.from;
+    return Math.hypot(c%w-a%w,Math.floor(c/w)-Math.floor(a/w))*85+60
+  }
+  // How long the win takes to play, in ms: the last hop, or the last octopus settling in its jar.
+  get finale(){return this.cast.reduce((ms,o)=>Math.max(ms,this.ripple(o.anchor)+(o.jar>=0?258+440:430)),0)}
   rest(){
     this.last=this.win=ago;this.events=[];this.old=[];this.ghosts=[];this.jarBeats.clear();
     for(const a of this.cast){
       a.first=a.touch=a.inside=a.reappear=ago;
-      a.trip=a.leave=a.legs=null;
+      a.trip=a.legs=null;
       a.previous.clear();
     }
   }

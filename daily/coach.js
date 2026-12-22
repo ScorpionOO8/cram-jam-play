@@ -1,18 +1,19 @@
-import {pieceCanvas} from './illustration.js?v=227';
+import {pieceCanvas} from './illustration.js?v=230';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // one line names it over the real board, as a Daily does in the game. How to play holds the same words.
-const RULES=['Eat all the jam and avoid empty jars.','Fill every square.','Don’t make a loop.'];
+const RULES=['Eat all the jam and avoid empty jars. Each number is how many scoops are left.',
+  'Fill every square. Tap again to flip, or swipe diagonally.','Don’t make a loop.'];
 const PIECES=[
- ['flies','fly0','Fireflies','Turn the squares to guide the firefly’s light home to its flower!'],
+ ['flies','fly0','Fireflies','Light bounces off octopi! Lead it home to its flower.'],
  ['hearts','heart0','Sweethearts','These two belong together. Put both hearts on one octopus!'],
- ['holes','hole0','Burrows','Burrows are secret tunnels. Matching ones join up underground!'],
- ['clouds','cloud','Grumps','Grumps can’t stand each other. Keep them on different octopi!'],
- ['tags','tag3','Name tags','A name tag counts squares. Its octopus covers exactly that many!']
+ ['holes','hole0','Burrows','Octopi go in one burrow and out the matching one! Watch for loops.'],
+ ['clouds','cloud','Grumps','Grumps don’t get along, so keep them on different octopi!'],
+ ['tags','tag3help','Name tags','The number on a name tag is how many squares its octopus fills. No more, no less!']
 ];
 const BASICS=[
- ['jar22','Jar taps','Tap a ready jar and its squares fill in all at once!'],
- ['crown','Crowns','Tap ready jars, skip the hints, and the crown is yours!']
+ ['jar22','Jar taps','Just as many scoops left as open squares? Tap the jar to fill them all! Empty jars work too.'],
+ ['crown','Crowns','Finish in few taps to win a crown! Jar taps help. Just skip the Hint button. After a hint, tap Clear to try for the crown again.']
 ];
 export const dayPieces=B=>PIECES.filter(([k])=>B[k].length).map(([k])=>k);
 
@@ -26,7 +27,7 @@ function row(img,name,line){
   d.append(pieceCanvas(img,44));
   const p=document.createElement('p');
   const b=document.createElement('strong');b.textContent=name;
-  p.append(b,document.createElement('br'),line);
+  p.append(b,line);
   d.append(p);return d
 }
 // How to play: the game's Help page for one Daily. The rules, today's pieces, then Jar taps and Crowns under Optional

@@ -1,10 +1,9 @@
-import {portrait,behind,castHead,features,choosePose,hatInk} from './faces.js?v=221';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=230';
 const pi=Math.PI,turn=2*pi;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t;
 const red=['#ed3d61','#c4174e','#ff8195','#ffb1b8'];
-const badEmpty=new Image();badEmpty.src='img/jar-bad-empty.png';
 function blend(a,b,t){
   if(t>=1||a===b)return b;
   return a.map((s,i)=>{
@@ -369,9 +368,9 @@ export function paintCast(x,scene,f){
   for(const p of scene.gates){
     if(!scene.view.at[p]?.arms.length)continue;
     const [u,v]=L.point(p);
-    x.save();x.clip(shade);x.translate(u,v);x.scale(1,.91);
-    const faded=x.createRadialGradient(0,0,0,0,0,23.5);
-    faded.addColorStop(0,'#160a2ffa');faded.addColorStop(.45,'#170b2dc9');faded.addColorStop(1,'#160a2f00');
+    x.save();x.clip(shade);x.translate(u,v);x.scale(1,.904);
+    const faded=x.createRadialGradient(0,0,0,0,0,23.55);
+    for(const [at,a] of [[0,.96],[.25,.9],[.7,.42],[1,0]])faded.addColorStop(at,'rgba(23,10,44,'+a+')');
     x.fillStyle=faded;x.fillRect(-24,-24,48,48);x.restore()
   }
   for(const h of heads){
@@ -398,21 +397,21 @@ export function jars(x,school,night,now,still){
     const home=school.inside.get(j.p),[x0,y0]=L.point(j.p);
     const age=now-(school.jarBeats.get(j.p)??-1e5),q=still?1:clamp(age/380);
     const settle=Math.sin(pi*q)*(1-q*.6);
-    const tap=L.selected?.pin===j.p?.94:1;
-    const size=(j.left<=0?.8924:j.left===4?.952:j.left===3?.943:.92)*tap;
+    const size=j.left<=0?.8924:j.left===4?.952:j.left===3?.943:.92;
     x.save();x.translate(x0,y0);x.scale(size,size);
     if(!home){
       x.rotate((j.p%2?1:-1)*Math.sin(2*pi*q)*settle*(j.bad?.16:.054));
       x.scale(1+.064*settle,1-.04*settle);
-      if(j.bad&&(j.count===0||j.left<0)&&badEmpty.complete&&badEmpty.naturalWidth)x.drawImage(badEmpty,f*134,0,134,185,-67/3,-89/3,134/3,185/3);
-      else paint(x,j.bad?'bad'+f:'j'+f+j.count+j.left);
+      // In trouble: an X on empty pink glass, or a red jar with the scoops nobody can eat.
+      if(j.bad)x.drawImage(school.skin.spoiled,(j.count===0||j.left<0?0:j.left)*224,f*224,224,224,-112/3,-112/3,224/3,224/3);
+      else paint(x,'j'+f+j.count+j.left);
     }else{
       const {h,layers}=home;
       x.save();
       x.beginPath();x.roundRect(-16.9,-15.3,33.8,40.8,[13,13,7,7]);x.clip();
       x.fillStyle=h.tint[1];x.fillRect(-17,-16,34,43);
       x.fillStyle=h.tint[0];x.beginPath();x.ellipse(-5,1,18,27,.1,0,turn);x.fill();
-      x.translate(0,6.8);x.scale(.76,.94);features(x,h);
+      x.translate(0,6.8);x.scale(.76,.94);markings(x,h);features(x,h);
       x.restore();
       paint(x,'jar'+f+j.count+'1');
       x.save();x.beginPath();x.rect(-32,-29,64,55);x.rect(-14,-16.2,28,43);x.clip('evenodd');
@@ -426,14 +425,4 @@ export function jars(x,school,night,now,still){
     }
     x.restore()
   }
-}
-
-export function hintArm(x,L,c,v){
-  const [u,y]=L.center(c),[a,b]=L.point(L.b.edges[c][v][0]),P=[],line=layer();
-  for(let n=-7;n<=7;n++){
-    const k=n/10,w=Math.sin(k*4.5)*3;
-    P.push([u+(a-u)*k+w,y+(b-y)*k+w*(v===1?-1:1),4.3-1.1*Math.abs(k)])
-  }
-  skin(line,P);line.tint=['#ffd35c','#ef8b3e','#ff9356','#fff3cf'];
-  x.save();x.globalAlpha=.75;outline(x,[line],'#301936');coat(x,[line]);x.restore()
 }
