@@ -119,7 +119,8 @@ function save(){
 let lastTick=null;
 function tick(){
   const now=performance.now();
-  if(run&&lastTick!==null&&!run.done)run.clock+=Math.max(0,now-lastTick);
+  // The clock starts at the first move, as in the game.
+  if(run&&lastTick!==null&&!run.done&&run.moved)run.clock+=Math.max(0,now-lastTick);
   lastTick=run&&!run.done&&!document.hidden&&!sheet.open&&!result.open&&!cards.open?now:null
 }
 function pause(){
