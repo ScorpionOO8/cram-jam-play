@@ -1,11 +1,11 @@
-import {jlCrownAt} from './markers.js?v=238';
-import {hatInk} from './faces.js?v=238';
-import {School} from './creatures.js?v=238';
-import {jars} from './tentacles.js?v=238';
-import {doorPoint} from './rules.js?v=238';
-import {fmtTime,longDate} from './model.js?v=238';
-import {resultPostcard} from './postcard.js?v=238';
-import {titleFor} from './titles.js?v=238';
+import {jlCrownAt} from './markers.js?v=281';
+import {hatInk} from './faces.js?v=281';
+import {School} from './creatures.js?v=281';
+import {jars} from './tentacles.js?v=281';
+import {doorPoint} from './rules.js?v=281';
+import {fmtTime,longDate} from './model.js?v=281';
+import {resultPostcard} from './postcard.js?v=281';
+import {titleFor} from './titles.js?v=281';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -56,7 +56,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=238'),json('img/atlas.json?v=238'),json('img/icons.json?v=238'),image('pieces.webp?v=238'),json('img/cast.json?v=238'),image('cast.webp?v=238'),image('jar-bad.webp?v=238'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=281'),json('img/atlas.json?v=281'),json('img/icons.json?v=281'),image('pieces.webp?v=281'),json('img/cast.json?v=281'),image('cast.webp?v=281'),image('jar-bad.webp?v=281'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -265,7 +265,7 @@ export class Drawing {
       run.view.clouds.forEach((c,i)=>{if(c==='done'&&was.clouds[i]!=='done')this.beats.set(this.b.clouds[i],now)});
       run.view.tags.forEach((t,i)=>{if(t.state==='done'&&was.tags[i].state!=='done')this.beats.set(this.b.tags[i][0],now)})
     }
-    this.school.update(run.state,run.view,now,lively);
+    this.school.update(run.state,run.view,now,lively,()=>run.order());
     this.draw(now)
   }
   get quiet(){return this.motion.matches}
@@ -367,7 +367,10 @@ export class Drawing {
     (H?.squares||[]).forEach((c,i)=>{
       const [u,v]=this.center(c),q=Math.max(0,Math.min(1,(since-i*55)/260));
       // Pale squares by day need far more color than dark ones by night.
-      x.globalAlpha=(H.wrong?(night?.4:.42):H.pin!=null?(night?.28:.5):(night?.42:.58))*q;rounded(x,u-47.5,v-47.5,95,95,17,H.wrong?'#ff6f87':'#ffd251');x.globalAlpha=1
+      x.globalAlpha=(H.wrong?(night?.4:.42):H.pin!=null?(night?.28:.5):(night?.42:.58))*q;rounded(x,u-47.5,v-47.5,95,95,17,H.wrong?'#ff6f87':'#ffd251');
+      // One to turn also gets a line, so the color isn’t the only sign.
+      if(H.wrong){x.globalAlpha=.86*q;rounded(x,u-45.6,v-45.6,91.2,91.2,15.4,null,night?'#ffdce3':'#2a1636',3.4)}
+      x.globalAlpha=1
     });
     B.holes.forEach((pair,i)=>{
       // Once an octopus reaches one end, both ends get a ring in its color: it is the same octopus over there.
@@ -428,7 +431,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false){
   const data=resultInfo(key,record,again),m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=238'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=281'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}

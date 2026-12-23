@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=238';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=238';
+import {Drawing} from './illustration.js?v=281';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=281';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -16,25 +16,13 @@ export class Controls {
       const el=document.createElement('button');
       el.dataset[pos]=id;
       listen(el,'click',e=>{if(!e.detail)this.activate({[pos]:id})});
-      listen(el,'keydown',e=>{
-        if(pos!=='c')return;
-        const w=B.w,step=this.drawing.flip?[w,1]:[1,w];
-        const delta={ArrowRight:step[0],ArrowLeft:-step[0],ArrowDown:step[1],ArrowUp:-step[1]}[e.key];
-        if(delta){
-          e.preventDefault();
-          for(let n=id+delta;n>=0&&n<B.mask.length;n+=delta){
-            if(Math.abs(delta)===1&&Math.floor(n/w)!==Math.floor(id/w))break;
-            if(this.buttons['c'+n]){this.buttons['c'+n].focus({preventScroll:true});break}
-          }
-        }
-        if(e.key==='/'||e.key==='\\'||e.key==='Backspace'||e.key==='Delete'){
-          e.preventDefault();this.perform(()=>this.run.play([[id,e.key==='/'?2:e.key==='\\'?1:0]]))
-        }
-      });
+      // The board is one stop for Tab. The keys find their way from there (see key).
+      el.tabIndex=-1;listen(el,'focus',()=>this.stop(el));
       this.targets.append(el);this.buttons[pos+id]=el;
     };
     for(const p of B.jars)button('pin',p.p);
     for(const c of B.cells)button('c',c);
+    this.stop(this.buttons['c'+B.cells[0]]);
     this.obs=new ResizeObserver(()=>this.fit());
     this.field=document.getElementById('playfield');
     this.obs.observe(this.field);
@@ -50,6 +38,33 @@ export class Controls {
       if(this.g?.id===e.pointerId){this.g=null;this.press(null);this.drawing.set(this.run,false)}
     });
     this.fit();this.sync(false)
+  }
+  stop(el){if(this.at)this.at.tabIndex=-1;this.at=el;el.tabIndex=0}
+  // The game's keys: arrows or W, A, S and D go from square to square, J to the jars and back. The first one shows the outline.
+  // True when the key was for the board. Space and Enter on a square or jar are its button's own.
+  key(k){
+    const step={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[k];
+    const on=this.targets.contains(document.activeElement)?document.activeElement:null,d=this.drawing;
+    const place=el=>el.dataset.pin!=null?d.point(+el.dataset.pin):d.center(+el.dataset.c),show=el=>{el?.focus({preventScroll:true});return true};
+    const near=(jars,rate)=>{
+      const [x,y]=place(this.at);let best=null,low=Infinity;
+      for(const el of Object.values(this.buttons)){
+        if((el.dataset.pin!=null)!==jars)continue;
+        const p=place(el),r=rate(p[0]-x,p[1]-y);if(r<low){low=r;best=el}
+      }
+      return best
+    };
+    if(k==='j')return show(near(this.at.dataset.pin==null,(x,y)=>Math.hypot(x,y+1)));
+    if(!step&&!['/','\\','Backspace','Delete',' ','Enter'].includes(k))return false;
+    if(!on)return show(this.at);
+    const jar=this.at.dataset.pin!=null;
+    if(step)return show(near(jar,(x,y)=>{
+      const far=x*step[0]+y*step[1],off=Math.abs(x*step[1])+Math.abs(y*step[0]);
+      return far>1&&(jar?off<=far:off<1)?far+2*off:Infinity
+    }));
+    if(k===' '||k==='Enter')return false;
+    if(!jar)this.perform(()=>this.run.play([[+this.at.dataset.c,k==='/'?2:k==='\\'?1:0]]));
+    return true
   }
   destroy(){
     this.controller.abort();this.obs.disconnect();this.drawing.destroy();this.targets.replaceChildren()
@@ -223,15 +238,15 @@ export class Controls {
       if(size>=.31&&Math.min(Math.abs(dx),Math.abs(dy))>=.38*size){
         g.drawn.set(c,dx*dy>0?1:2);
         const V=this.run.state.values.slice();for(const [cell,v] of g.drawn)V[cell]=v;
-        this.drawPreview(V)
+        this.drawPreview(V,[...g.drawn.keys()])
       }
     }
     g.prev=q;
     if(g.far>.22)this.press(g.cell>=0?{c:g.cell}:null)
   }
-  drawPreview(V){
+  drawPreview(V,drawn){
     const B=this.b;
-    this.drawing.set({state:{values:V},view:readBoard(B,V)},false)
+    this.drawing.set({state:{values:V},view:readBoard(B,V),order:()=>this.run.order(drawn)},false)
   }
   up(e){
     if(e.pointerId!==this.g?.id)return;

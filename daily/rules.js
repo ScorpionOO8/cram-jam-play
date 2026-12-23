@@ -216,7 +216,7 @@ export function hintFor(B,V,answer) {
       if(kind==='hearts')return fix(c,'These sweethearts can’t meet!',B.hearts[i]);
       return {...fix(c,'This light is heading the wrong way!'),doors:B.flies[i]}
     }
-    return fix(wrong[0],'Wrong way!')
+    return fix(wrong[0],'This looks fine now, but it won’t work out later.')
   }
   // A jar that can finish: several squares take one tap on the jar, a single one gets the dots.
   const j=bestJar(view);

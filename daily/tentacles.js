@@ -1,5 +1,7 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=238';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=281';
 const pi=Math.PI,turn=2*pi;
+// How far the two tips of a ring stay from the middle of its last cell.
+export const tipGap=8;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -151,7 +153,8 @@ function movingArm(scene,o,h,f,line,index){
     const cut=end&&Math.abs((end[0]-to[0])*ay-(end[1]-to[1])*ax)>55?Math.min(span*.49,38)*extent(next):0;
     const bendIn=!!turnAt||!!s.branch;
     const start=bendIn?38:gates.has(s.from)?2.9:0;
-    const finish=span-(s.loose?15:gates.has(s.to)?2.9:cut);
+    // Two tips meet in the last cell of a ring, and nearly touch.
+    const len=s.tie?span/2-tipGap:span,finish=len-(s.tie?0:s.loose?15:gates.has(s.to)?2.9:cut);
     const reach=Math.max(0,finish-start)*progress;
     const up=ay<0,side=Math.sign(ax),neck=s.from<0&&span>28;
     const age=f.now-(scene.events[s.c]??-1e5);
@@ -160,7 +163,7 @@ function movingArm(scene,o,h,f,line,index){
     const w=1+Math.min(4,s.count-1)*.034;
     const sample=d=>{
       const t=d/span,at=s.at+d;
-      let r=(4.3-1.3*Math.exp(-(s.after+span-d)/80))*w;
+      let r=(4.3-1.3*Math.exp(-(s.after+len-d)/80))*w;
       const swell=(f.now-o.touch-132-at*.32)/84;
       if(!f.still)r*=1+.19*speed+(o.merged?.19:.122)*Math.exp(-swell*swell);
       let v=wave*Math.sin(at/17-f.t/810+o.dna%7);
@@ -365,7 +368,8 @@ export function paintCast(x,scene,f){
   }
   outline(x,layers,ink);
   for(const h of heads)behind(x,h);
-  coat(x,layers);
+  // A red ring stays whole where another arm leaves it: its red goes on last.
+  coat(x,layers.filter(b=>!b.loop));coat(x,layers.filter(b=>b.loop));
   for(const p of scene.gates){
     if(!scene.view.at[p]?.arms.length)continue;
     const [u,v]=L.point(p);

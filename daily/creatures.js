@@ -1,8 +1,8 @@
 // The public board supplies only the marks the player has made. A connected
 // set of arms keeps its own character as it grows, splits and meets others.
-import {paintCast} from './tentacles.js?v=238';
+import {paintCast,tipGap} from './tentacles.js?v=281';
 
-const ago=-100000;
+const ago=-100000,noCuts=new Set();
 const clamp=x=>Math.min(1,Math.max(0,x));
 
 
@@ -20,14 +20,27 @@ function links(B,V,cells){
   return map;
 }
 
-// A position near all the branch tips, with the previous head winning ties.
+// The cells that close a group's rings: of every ring the one filled last (order: later is larger). The group reaches for it
+// from both sides, and the two tips stop short of each other in the middle of it, as in the game.
+function closers(B,V,cells,order){
+  const up=new Map(),find=p=>{while(up.has(p))p=up.get(p);return p};
+  const join=(p,q)=>{p=find(p);q=find(q);if(p===q)return false;up.set(p,q);return true};
+  for(const [p,q] of B.holes)join(p,q);
+  const at=c=>order[c]??-1;
+  const last=cells.slice().sort((a,b)=>at(a)-at(b)||a-b).filter(c=>!join(...B.edges[c][V[c]]));
+  return new Set(last.length<cells.length?last:[])
+}
+
+// A position near all the branch tips, with the previous head winning ties. Never on a cell that closes a ring.
 // A burrow connects the two mouths but takes no physical space.
-function center(B,V,cells,map,was){
+function center(B,V,cells,map,was,cuts){
   let score=Infinity,cell=was;
   for(const c of cells){
+    if(cuts.has(c))continue;
     const route=B.edges[c][V[c]].slice();
     const depth=new Map(route.map(p=>[p,0]));
     for(const p of route)for(const {p:q,c:k} of map.get(p)){
+      if(cuts.has(k))continue;
       const d=depth.get(p)+(k>=0?1:0);
       if((depth.get(q)??Infinity)>d){depth.set(q,d);route.push(q)}
     }
@@ -40,18 +53,16 @@ function center(B,V,cells,map,was){
 
 // Trace from the neck outwards. Each cell is drawn once, with two halves at
 // the neck. Continue the main stroke around turns, and blend branches into it.
-function trace(B,V,map,anchor,home){
+function trace(B,V,map,anchor,home,cuts){
   const used=new Set(),seen=new Set(),lines=[],gates=new Set(B.holes.flat());
-  let tips=0,ring=false;
-  const [near,far]=B.edges[anchor][V[anchor]];let first=near;
-  // An arm that goes straight on from the ring's last cell is that cell's own.
-  const straight=(from,to)=>map.get(to).some(l=>l.c>=0&&!used.has(l.c)&&l.p-to===to-from);
+  let tips=0;
   const next=(to,c,from,at)=>{
-    if(c>=0)used.add(c);
-    const length=c<0?0:from<0?Math.SQRT1_2*100:Math.SQRT2*100;
+    const tie=from>=0&&cuts.has(c);
+    if(c>=0&&!tie)used.add(c);
+    const length=c<0?0:tie?Math.SQRT1_2*100-tipGap:from<0?Math.SQRT1_2*100:Math.SQRT2*100;
     const s={c,from,to,at,length,children:[],count:1,after:0};
-    // A ring that comes back to the head's own cell ends right at it. What goes on from there belongs to that side.
-    if(from>=0&&first!=null&&to!==first&&(to===near||to===far)&&!straight(from,to)){ring=true;tips++;s.closed=true;return s}
+    // Half of a ring's last cell: the other half comes from its far corner.
+    if(tie){tips++;s.closed=s.tie=true;return s}
     if(seen.has(to)){s.closed=true;return s}
     seen.add(to);
     for(const link of map.get(to)){
@@ -60,7 +71,7 @@ function trace(B,V,map,anchor,home){
       s.children.push(child);
     }
     if(!s.children.length){
-      s.loose=!(ring&&from<0)&&!gates.has(to)&&!B.jars.some(j=>j.p===to);tips++;
+      s.loose=!gates.has(to)&&!B.jars.some(j=>j.p===to);tips++;
     }else{
       s.children.sort((a,b)=>b.after+b.length-a.after-a.length);
       s.count=s.children.reduce((sum,ch)=>sum+ch.count,0);
@@ -129,7 +140,7 @@ export class School {
     this.old=[];this.ghosts=[];this.events=[];this.jarBeats=new Map();
     this.look=null;this.from=0;this.clock=0;this.time=0;this.last=ago;this.win=ago;
   }
-  update(state,view,now,animate){
+  update(state,view,now,animate,order){
     const B=this.b,V=state.values,prev=this.values;
     const changes=B.cells.filter(c=>prev[c]!==V[c]);
     this.view=view;
@@ -139,7 +150,7 @@ export class School {
     }
     const born=animate?now:ago;
     this.last=born;this.win=view.won?born:ago;
-    const recent=state.last>=0?state.last:changes[0];
+    const recent=state.last>=0?state.last:changes[0],times=view.loops.length?order?.()||[]:[];
     this.look={c:recent};this.from=recent;
     const touched=new Set(changes);
     let delay=0;
@@ -176,17 +187,18 @@ export class School {
       const type=old?.type??role(B.artSeed||1,c,used);
       const banned=(view.flies||[]).flatMap((f,i)=>f.route.some(n=>cells.includes(n))?sameTone[i]||[]:[]);
       const shade=old&&!banned.includes(old.shade)?old.shade:chooseTone(B,V,c,dna,[...taken,...cast.filter(o=>o.fresh)].filter(o=>o!==old),banned);
-      const map=links(B,V,cells),anchor=center(B,V,cells,map,old?.anchor??c);
+      const map=links(B,V,cells),loop=cells.some(id=>view.loops.includes(id));
+      const cuts=loop?closers(B,V,cells,times):noCuts,cut=[...cuts].sort().join();
+      const anchor=center(B,V,cells,map,old?.anchor??c,cuts);
       const pair=B.edges[anchor][V[anchor]];
-      const loop=cells.some(id=>view.loops.includes(id));
       const jar=loop?-1:pair.includes(old?.jar)&&homes.has(old.jar)?old.jar:pair.slice().reverse().find(p=>homes.has(p))??-1;
       const changed=!old||old.shade!==shade||cells.length!==old.cells.length||cells.some((n,i)=>n!==old.cells[i]);
-      const moving=old&&(old.anchor!==anchor||old.jar!==jar);
-      const top=changed||moving?trace(B,V,map,anchor,jar):old.top;
-      const tree=jar<0?top:changed||moving?trace(B,V,map,anchor,-1):old.tree;
+      const moving=old&&(old.anchor!==anchor||old.jar!==jar||old.cut!==cut);
+      const top=changed||moving?trace(B,V,map,anchor,jar,cuts):old.top;
+      const tree=jar<0?top:changed||moving?trace(B,V,map,anchor,-1,cuts):old.tree;
       const touch=changed?born:old.touch;
       const first=old?.first??(born<0?ago:Math.max(now,this.events[c]||0));
-      const o={cells,dna,type,shade,anchor,top,tree,first,touch,loop,jar,fresh:!old,
+      const o={cells,dna,type,shade,anchor,top,tree,first,touch,loop,jar,cut,fresh:!old,
         pose:old?.pose,mask:old?.mask||0,gaze:old?.gaze||[0,0],
         inside:jar<0?ago:old?.jar===jar?old.inside:born+this.ripple(anchor)+258,
         change:changed?c:old.change,merged:changed?pairs.filter(p=>p.cells===cells).length>1:old.merged,
@@ -196,7 +208,7 @@ export class School {
       // it buds locally so a neck can never stretch across unrelated squares.
       if(old&&old.anchor!==anchor&&old.pose&&animate&&old.jar<0){
         const joint=B.edges[old.anchor][prev[old.anchor]].find(a=>pair.includes(a));
-        if(joint!=null&&cells.includes(old.anchor))o.trip={start:now,c:old.anchor,via:joint,tree:trace(B,V,map,old.anchor,-1)};
+        if(joint!=null&&cells.includes(old.anchor))o.trip={start:now,c:old.anchor,via:joint,tree:trace(B,V,map,old.anchor,-1,cuts)};
         else o.reappear=now
       }else if(old&&old.anchor===anchor){o.trip=old.trip;o.reappear=old.reappear}
       for(const id of cells){

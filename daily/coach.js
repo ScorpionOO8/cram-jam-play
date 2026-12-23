@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=238';
+import {pieceCanvas} from './illustration.js?v=281';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // a card in the middle of the screen names it, as on the game's path. How to play holds the same words.
@@ -16,6 +16,8 @@ const BASICS=[
  ['jar22','Jar taps','Just as many scoops left as open squares? Tap the jar to fill them all! Empty jars work too.'],
  ['crown','Crowns','To win a crown, tap jars that fill 2 or more squares first, and skip the Hint button. After a hint, tap Clear to try for the crown again.']
 ];
+const KEYS=[['← ↑ ↓ →','Move. W, A, S and D work too'],['Space','Tap the square or jar'],['/ \\','Fill the square, one way or the other'],
+ ['J','Jars and back'],['Z','Undo'],['Y','Redo'],['C','Clear'],['H','Hint']];
 export const dayPieces=B=>PIECES.filter(([k])=>B[k].length).map(([k])=>k);
 
 function rulesList(){
@@ -43,6 +45,15 @@ export function tutorial(node,B){
   node.append(document.createElement('hr'));
   for(const [,img,name,line] of today)node.append(row(img,name,line));
   for(const [img,name,line] of BASICS)node.append(row(img,name,line));
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  // On a computer it lists the keys, as the game's Help does.
+  const h=document.createElement('h3'),dl=document.createElement('dl');h.textContent='Keys';dl.className='keyrows';
+  for(const [keys,what] of KEYS){
+    const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+    for(const k of keys.split(' ')){const kbd=document.createElement('kbd');kbd.textContent=k;dt.append(kbd)}
+    dd.textContent=what;div.append(dt,dd);dl.append(div)
+  }
+  node.append(h,dl)
 }
 
 // One card at a time. The rules card waits for its button; on a first visit it also names the pieces on the day's board
@@ -55,7 +66,10 @@ export class Cards{
     this.el.addEventListener('click',e=>{if(e.target.closest('.jc-go button'))this.done()});
     document.addEventListener('pointerdown',e=>{if(this.current&&this.current!=='rules'&&(!e.target.closest('#jcard')||e.target.classList.contains('jc-dim'))){e.preventDefault();this.done()}},true);
     document.addEventListener('keydown',e=>{
-      if(!this.current||!['Escape','Enter'].includes(e.key))return;
+      if(!this.current)return;
+      // The page behind the card stays out of reach while it is open.
+      if(e.key==='Tab'){e.preventDefault();e.stopPropagation();this.el.querySelector('.jc-go button').focus();return}
+      if(!['Escape','Enter'].includes(e.key))return;
       if(e.key==='Enter'&&e.target.closest?.('button'))return;
       e.preventDefault();e.stopPropagation();this.done()
     },true)

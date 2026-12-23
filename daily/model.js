@@ -1,4 +1,4 @@
-import {readBoard} from './rules.js?v=238';
+import {readBoard} from './rules.js?v=281';
 export const epoch=Date.UTC(2026,10,29), dayMs=86400000, weeks=109;
 export const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat','Challenge'];
 export const fullDays=['Sunday Party','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Weekly Challenge'];
@@ -79,16 +79,26 @@ export class Run {
   // fills its entire group in one. A swipe is one undoable batch.
   play(actions,jar=false) {
     if(this.done||!actions.length)return false;
-    const V=this.state.values.slice();
+    const V=this.state.values.slice(),order=[];
     let {cost,last,used}=this.state,changed=false;
     for(const [c,v] of actions){
       if(!this.B.edges[c]||V[c]===v||![0,1,2].includes(v))continue;
       if(!jar&&c!==last)cost++;
-      V[c]=v;changed=true;last=c;
+      V[c]=v;changed=true;last=c;order.push(c);
     }
     if(!changed)return false;
     if(jar){cost++;last=-1}
-    this.push(snapshot(V,cost,last,used));return true;
+    this.push({...snapshot(V,cost,last,used),order});return true;
+  }
+  // When each square was filled, for the drawing: later is larger. Squares still under the finger (drawn) are the newest.
+  order(drawn=[]){
+    const at=[];let was=this.B.empty();
+    this.history.slice(0,this.cursor+1).forEach((s,n)=>{
+      for(const c of this.B.cells)if(s.values[c]!==was[c])at[c]=n+(s.order?(s.order.indexOf(c)+1)/1e3:c===s.last?.9:0);
+      was=s.values
+    });
+    drawn.forEach((c,i)=>{at[c]=1e6+i});
+    return at
   }
   tap(c,back=false){return this.play([[c,(this.state.values[c]+(back?2:1))%3]])}
   fill(p){return this.play(this.view.jars.find(j=>j.p===p)?.fill||[],true)}

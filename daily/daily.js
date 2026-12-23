@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=238';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=238';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=238';
-import {Controls} from './controls.js?v=238';
-import {tutorial,Cards,dayPieces} from './coach.js?v=238';
-import {share,prepare,picture,caption} from './share.js?v=238';
+import {loadArt,decorate,json,dark} from './illustration.js?v=281';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=281';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=281';
+import {Controls} from './controls.js?v=281';
+import {tutorial,Cards,dayPieces} from './coach.js?v=281';
+import {share,prepare,picture,caption} from './share.js?v=281';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -59,7 +59,7 @@ function notify(message,ms=2600) {
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=238")';
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=281")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -94,7 +94,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=238';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=281';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -299,16 +299,16 @@ function watch(){
   // Of several jars in trouble, talk about the one the last square touched.
   const near=(list,into)=>list.find(j=>last>=0&&V[last]&&B.edges[last][into?V[last]:3-V[last]].includes(j.p))||list[0];
   const jar=p=>run.view.jars.find(j=>j.p===p);
-  // Once the mistake a full board named is put right, the next one gets its word. Words that the last square’s second tap
-  // wiped away before anyone could read them come back.
-  const now=full&&trouble(),brief=performance.now()-was.at<1500,next=!!now&&was.full&&!!was.told&&(brief||was.told!==JSON.stringify(now[1]));
-  if(full&&(!was.full||next))later(800,()=>{const t=run.view.complete&&trouble();if(t){seen.told=JSON.stringify(t[1]);seen.at=performance.now();bubble((next&&!brief?'Almost! ':'So close! ')+t[0],t[1],5200,t[2])}});
+  // Every change of a full board that still isn’t right gets a word: “So close!” the first time, “Almost!” after that. Words
+  // that the last square’s second tap wiped away before anyone could read them come back as they were.
+  const again=!!was.told&&performance.now()-was.at>=1500;
+  if(full)later(800,()=>{const t=run.view.complete&&trouble();if(t){seen.told=JSON.stringify(t[1]);seen.at=performance.now();bubble((again?'Almost! ':'So close! ')+t[0],t[1],5200,t[2])}});
   else if(loop&&!was.loop&&!full)mistake('loop',()=>{const v=run.view;return v.loops.length&&
     [tunnel(B,run.state.values,v.loops)?'Oh no, a loop through the burrows! Flip a square to break it.':'Oh no, this octopus is going loopy! Flip a square to break the loop.',inLoop(v),loopSpots(v)]});
   else if(over.length>was.over&&!full){const {p,count}=near(over,true);mistake(count?'over':'empty',()=>{const j=jar(p);return j.left<0&&[jarOver(j),{pin:p}]})}
   else if(fresh&&!full)mistake(fresh.replace(/\d+$/,''),()=>pieceWords(fresh));
   else if(lack.length>was.lack&&!full){const {p}=near(lack,false);mistake('lack',()=>{const j=jar(p);return j.bad&&j.left>=0&&[jarLeft(j),{pin:p}]})}
-  seen={full,loop,over:over.length,lack:lack.length,bad,told:full?was.told:'',at:was.at}
+  seen={full,loop,over:over.length,lack:lack.length,bad,told:was.told,at:was.at}
 }
 
 function dismiss(){
@@ -358,7 +358,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=238',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=281',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -470,7 +470,7 @@ $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=238" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=281" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
@@ -480,12 +480,17 @@ result.addEventListener('close',()=>{
     $('card').focus({preventScroll:true})
   }
 });
+// The game's keys (see KEYS in coach.js for the list in How to play).
 document.addEventListener('keydown',e=>{
-  if(sheet.open||result.open||e.defaultPrevented)return;
-  if(run){
-    if(e.key==='Escape'&&!$('hint').hidden)dismiss()
-    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
-  }
+  if(sheet.open||result.open||cards.open||e.defaultPrevented||!run)return;
+  const k=e.key.length===1?e.key.toLowerCase():e.key,held=e.metaKey||e.ctrlKey;
+  if(k==='Escape'&&!$('hint').hidden)dismiss();
+  if(e.altKey||held&&k!=='z'&&k!=='y')return;
+  const tool=k==='z'?e.shiftKey?'redo':'undo':{y:'redo',c:'clear',h:'clue','?':'learn'}[k];
+  if(tool){e.preventDefault();if(!$(tool).disabled)$(tool).click();return}
+  // A button reached with Tab keeps Space and Enter.
+  if((k===' '||k==='Enter')&&document.documentElement.hasAttribute('data-keyboard')&&document.activeElement?.closest('button:not(#targets *)'))return;
+  if(!run.done&&controls?.key(k)){e.preventDefault();document.documentElement.setAttribute('data-keyboard','')}
 });
 function route(){
   calendarDate=today();
