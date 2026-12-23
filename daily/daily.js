@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=282';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=282';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=282';
-import {Controls} from './controls.js?v=282';
-import {tutorial,Cards,dayPieces} from './coach.js?v=282';
-import {share,prepare,picture,caption} from './share.js?v=282';
+import {loadArt,decorate,json,dark} from './illustration.js?v=283';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=283';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=283';
+import {Controls} from './controls.js?v=283';
+import {tutorial,Cards,dayPieces} from './coach.js?v=283';
+import {share,prepare,picture,caption} from './share.js?v=283';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -59,7 +59,7 @@ function notify(message,ms=2600) {
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=282")';
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=283")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -94,7 +94,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=282';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=283';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -102,7 +102,15 @@ async function loadWeek(w){
 // Keep first results. A saved move list belongs to a particular set of clues.
 const revisedJars=new Set([26, 31, 34, 42, 53, 82, 94, 100, 104, 121, 130, 144, 198, 208, 242, 258, 262, 285, 286, 289, 294, 303, 331, 343, 356, 373, 377, 387, 390, 438, 450, 458, 471, 487, 502, 587, 616, 623, 634, 639, 644, 649, 682, 691, 697, 725, 737, 756]);
 const revisedDays=new Set([26, 31, 34, 42, 53, 72, 82, 94, 100, 104, 121, 130, 136, 142, 144, 158, 170, 173, 198, 208, 209, 228, 240, 242, 254, 258, 262, 285, 286, 289, 294, 303, 317, 326, 331, 343, 356, 373, 377, 387, 390, 438, 450, 458, 471, 485, 487, 499, 502, 541, 543, 587, 616, 623, 634, 639, 644, 649, 655, 682, 691, 697, 725, 737, 740, 751, 753, 756]);
+// How long a board was looked at stays known when somebody leaves without a tap.
+const lookId=()=>active.id+(run.replay?' again':'');
+function saveLook(){
+  if(!active||!run||run.done)return;
+  if(run.moved){if(prefs.look){delete prefs.look;remember()}}
+  else if(run.clock>=1000){prefs.look={id:lookId(),ms:Math.round(run.clock)};remember()}
+}
 function save(){
+  saveLook();
   if(!active||!run||!run.moved&&!run.done)return;
   // Two open tabs must never replace a first finish or remove a crown.
   const old=read(active.id);
@@ -119,8 +127,8 @@ function save(){
 let lastTick=null;
 function tick(){
   const now=performance.now();
-  // The clock starts at the first move, as in the game.
-  if(run&&lastTick!==null&&!run.done&&run.moved)run.clock+=Math.max(0,now-lastTick);
+  // The clock runs as soon as the board can be seen, as in the game: thinking first counts too.
+  if(run&&lastTick!==null&&!run.done)run.clock+=Math.max(0,now-lastTick);
   lastTick=run&&!run.done&&!document.hidden&&!sheet.open&&!result.open&&!cards.open?now:null
 }
 function pause(){
@@ -354,7 +362,7 @@ function changed(kind){
   if(run.done){
     chime(run.finish.gold?[523,659,784,1047]:[523,659,784]);
     // Let the win run out across the board, and the last octopus settle in its jar.
-    timer=setTimeout(()=>results(active,run.archived,run),motion.matches?0:Math.max(900,controls.drawing.school.finale)+260)
+    timer=setTimeout(()=>results(active,run.archived,run),motion.matches?2000:Math.max(900,controls.drawing.school.finale)+260)
   }else{
     chime(kind==='undo'?[329.63]:kind==='clear'?[293.66]:[[392,440,493.88,523.25,587.33,659.25][run.cursor%6]]);
     watch()
@@ -378,7 +386,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=282',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=283',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -426,12 +434,15 @@ async function enter({redirected=false}={}){
       run.state.values=values;run.view=readBoard(run.B,values);
       run.done=true;run.finish=archive.record;run.replay=false
     }
+    if(!run.moved&&!run.done&&prefs.look?.id===lookId()&&prefs.look.ms>0)run.clock=prefs.look.ms;
     if(redirected&&!finished)notify('This link opens today’s free puzzle.',3200);
     $('puzzle-date').dateTime=key.day;
     $('puzzle-date').textContent=dateLabel(key.i);
     $('stage').setAttribute('aria-label','Daily puzzle, '+longDate(key));
     $('startup').hidden=true;playfield.hidden=false;
-    controls=new Controls($('grid'),run.B,run,key.d===0?'party':'',changed,(text,q)=>q?bubble(text,q):notify(text));
+    controls=new Controls($('grid'),run.B,run,key.d===0?'party':'',changed,
+      // (a tap on a jar with a mistake at it: three times, then the shake is enough, as in the game)
+      (text,q,kind)=>{if(kind&&!early(kind))return;q?bubble(text,q):notify(text)});
     toolbar();
     // A first visit opens on one card with the rules and the day's pieces; later, a card for each piece that hasn't had one.
     const first=firstVisit(archive),fresh=finished?[]:dayPieces(run.B).filter(k=>!prefs.cards[k]);
@@ -490,7 +501,7 @@ $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=282" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=283" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());

@@ -1,6 +1,6 @@
 // The public board supplies only the marks the player has made. A connected
 // set of arms keeps its own character as it grows, splits and meets others.
-import {paintCast,tipGap} from './tentacles.js?v=282';
+import {paintCast,tipGap} from './tentacles.js?v=283';
 
 const ago=-100000,noCuts=new Set();
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -138,7 +138,7 @@ export class School {
     this.layout=layout;this.skin=skin;this.b=layout.b;
     this.cast=[];this.owners=[];this.values=this.b.empty();
     this.old=[];this.ghosts=[];this.events=[];this.jarBeats=new Map();
-    this.look=null;this.from=0;this.clock=0;this.time=0;this.last=ago;this.win=ago;
+    this.look=null;this.from=0;this.clock=0;this.time=0;this.last=ago;this.win=ago;this.hold=0;this.crowd=new Map();this.lights=[];
   }
   update(state,view,now,animate,order){
     const B=this.b,V=state.values,prev=this.values;
@@ -200,7 +200,7 @@ export class School {
       const first=old?.first??(born<0?ago:Math.max(now,this.events[c]||0));
       const o={cells,dna,type,shade,anchor,top,tree,first,touch,loop,jar,cut,fresh:!old,
         pose:old?.pose,mask:old?.mask||0,gaze:old?.gaze||[0,0],
-        inside:jar<0?ago:old?.jar===jar?old.inside:born+this.ripple(anchor)+258,
+        inside:jar>=0&&old?.jar===jar?old.inside:ago,arrives:jar>=0&&old?.jar!==jar,
         change:changed?c:old.change,merged:changed?pairs.filter(p=>p.cells===cells).length>1:old.merged,
         previous:changed?new Map():old.previous,
         lean:old?.lean,legs:old?.legs};
@@ -225,12 +225,27 @@ export class School {
       for(const j of view.jars)if(B.corners[j.p].some(([c])=>touched.has(c)))this.jarBeats.set(j.p,now)
     }
     this.cast=cast;this.owners=owners;this.values=V.slice();
+    this.gather(view);
+    for(const o of cast)if(o.arrives)o.inside=born+this.ripple(o.anchor)+258;
     if(!animate)this.rest();
   }
-  // The win runs out from the last square, one octopus after another.
-  ripple(c){
+  // The win runs out from the last square, one octopus after another. (hold: the light reaches its flower first.)
+  ripple(c){return (this.crowd.get(c)??this.away(c))+60+this.hold}
+  away(c){
     const w=this.b.w,a=this.from;
-    return Math.hypot(c%w-a%w,Math.floor(c/w)-Math.floor(a/w))*85+60
+    return Math.hypot(c%w-a%w,Math.floor(c/w)-Math.floor(a/w))*85
+  }
+  // On a win everybody a light touches hops at the same moment, and the light goes up and down with them as one piece.
+  gather(view){
+    this.crowd=new Map();this.lights=[];if(!view.won)return;
+    const sets=(view.flies||[]).map(f=>new Set(f.route.map(c=>this.owners[c]).filter(Boolean)));
+    for(let i=0;i<sets.length;i++)for(let j=0;j<i;j++)if([...sets[i]].some(o=>sets[j].has(o))){for(const o of sets[j])sets[i].add(o);sets[j]=sets[i]}
+    this.lights=sets.map(s=>{const d=Math.min(...[...s].map(o=>this.away(o.anchor)));for(const o of s)this.crowd.set(o.anchor,d);return d})
+  }
+  // How high light i is now.
+  lift(i,now){
+    const q=(now-this.win-(this.lights[i]??0)-60-this.hold)/430;
+    return this.view?.won&&q>0&&q<1?Math.sin(q*Math.PI)*7.5:0
   }
   // How long the win takes to play, in ms: the last hop, or the last octopus settling in its jar.
   get finale(){return this.cast.reduce((ms,o)=>Math.max(ms,this.ripple(o.anchor)+(o.jar>=0?258+440:430)),0)}

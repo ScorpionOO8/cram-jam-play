@@ -20,20 +20,49 @@ input,button{font:inherit;border-radius:14px;border:2px solid #23203f;padding:12
 input{background:#fff7e6;color:#23203f}
 button{background:#ffcf3f;color:#23203f;box-shadow:0 4px 0 #c98a1b}
 #note{min-height:1.4em;opacity:.85}
+#bar{width:min(220px,70vw);height:14px;border-radius:10px;background:#23203f;padding:2px;overflow:hidden}
+#bar i{display:block;width:0;height:100%;min-width:14px;border-radius:8px;background:#ffcf3f;transition:width .25s linear}
+#again{min-width:150px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#bar i{transition:none}}
 </style>
 </head>
 <body>
 <main>
 <img src="icon-180.png" alt="">
-<div id="note">Loading…</div>
+<div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+<div><span id="note" role="status">Loading…</span><span id="far" aria-hidden="true"></span></div>
+<button id="again" type="button" hidden>Try again</button>
 <form id="form"><input id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Play code" aria-label="Play code"><button>Open</button></form>
 </main>
 <script>
 // Fetches the newest locked build, opens it with the play code, then hands the whole page to the game.
 (function(){
-var note=document.getElementById('note'),form=document.getElementById('form'),input=document.getElementById('code');
+var note=document.getElementById('note'),bar=document.getElementById('bar'),far=document.getElementById('far'),again=document.getElementById('again'),form=document.getElementById('form'),input=document.getElementById('code');
 var KEY='cjplay.code',LAST='cjplay.last',enc=new TextEncoder();
-function say(t){note.textContent=t}
+function say(t){note.textContent=t;far.textContent='';bar.hidden=true;again.hidden=true}
+// How much of the game has arrived, once it takes longer than a blink.
+var began=0;
+function arrived(part){
+  if(Date.now()-began<500)return;
+  var n=Math.max(1,Math.min(99,Math.floor(part*100)));
+  bar.hidden=false;bar.setAttribute('aria-valuenow',n);bar.firstChild.style.width=n+'%';far.textContent=' '+n+'%'
+}
+// The game file, piece by piece. When nothing has come for 15 seconds it gives up, so the page can offer another try.
+function bring(c){
+  var stop=window.AbortController?new AbortController():null,timer=0,late=null;
+  var stuck=new Promise(function(_,no){late=function(){clearTimeout(timer);timer=setTimeout(function(){no(new Error('slow'));if(stop)stop.abort()},15000)};late()});
+  var all=fetch(c.file,stop?{signal:stop.signal}:{}).then(function(r){
+    if(!r.ok)throw new Error('offline');late();
+    if(!r.body||!r.body.getReader)return r.arrayBuffer();
+    var reader=r.body.getReader(),parts=[],got=0;
+    return (function next(){return reader.read().then(function(x){
+      if(x.done){var out=new Uint8Array(got),at=0;parts.forEach(function(p){out.set(p,at);at+=p.length});return out.buffer}
+      parts.push(x.value);got+=x.value.length;late();if(c.size)arrived(got/c.size);return next()})})()
+  });
+  all.catch(function(){});
+  return Promise.race([all,stuck]).then(function(b){clearTimeout(timer);return b},function(e){clearTimeout(timer);throw e})
+}
 function ask(t){say(t);form.style.display='flex';input.focus()}
 function saved(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
 function keep(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -42,12 +71,14 @@ function channel(){
     .catch(function(){try{var c=JSON.parse(localStorage.getItem(LAST));if(c&&c.file)return c}catch(e){}throw new Error('offline')})
 }
 function sealed(c){
-  var open=window.caches?caches.open('cjplay'):Promise.reject();
-  return open.then(function(box){return box.match(c.file).then(function(hit){
+  var open=window.caches?caches.open('cjplay').catch(function(){return null}):Promise.resolve(null);
+  return open.then(function(box){return (box?box.match(c.file).catch(function(){return null}):Promise.resolve(null)).then(function(hit){
     if(hit)return hit.arrayBuffer();
-    return fetch(c.file).then(function(r){if(!r.ok)throw 0;var copy=r.clone();
-      return box.keys().then(function(old){return Promise.all(old.map(function(q){return box.delete(q)}))}).then(function(){return box.put(c.file,copy)}).then(function(){return r.arrayBuffer()})})
-  })}).catch(function(){return fetch(c.file).then(function(r){if(!r.ok)throw new Error('offline');return r.arrayBuffer()})})
+    return bring(c).then(function(bytes){
+      // The old copy goes only when the new one is all here.
+      if(box)box.keys().then(function(old){return Promise.all(old.map(function(q){return box.delete(q)}))}).then(function(){return box.put(c.file,new Response(bytes.slice(0),{headers:{'Content-Type':'application/octet-stream'}}))}).catch(function(){});
+      return bytes})
+  })})
 }
 function unlock(code,c,bytes){
   return crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']).then(function(k){
@@ -97,7 +128,7 @@ function tools(info){
   return '<script>('+run.toString()+')('+JSON.stringify({build:info.build,version:info.version||0,round:info.round||1})+')<\/script>'
 }
 function start(code){
-  form.style.display='none';say('Loading…');
+  form.style.display='none';say('Loading…');began=Date.now();
   var info;
   channel().then(function(c){info=c;return sealed(c)}).then(function(bytes){
     return unlock(code,info,bytes).then(function(html){
@@ -119,7 +150,10 @@ function start(code){
       html=at<0?html+tools(info):html.slice(0,at)+tools(info)+html.slice(at);
       document.open();document.write(html);document.close()
     },function(){ask(saved()===code?'The play code changed. Enter the new one.':'That code did not open the game. Try again.')})
-  }).catch(function(){say('Could not reach the game. Check the connection and reopen.')})
+  }).catch(function(e){
+    say(e&&e.message==='slow'?'That took too long.':'Couldn’t reach the game. Check your connection.');
+    again.hidden=false;again.onclick=function(){start(code)}
+  })
 }
 form.addEventListener('submit',function(e){e.preventDefault();var v=input.value.trim().toLowerCase().replace(/\s+/g,'-');if(v)start(v)});
 if(!window.crypto||!crypto.subtle){say('This page needs a secure connection.');return}
