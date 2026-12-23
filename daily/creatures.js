@@ -1,6 +1,6 @@
 // The public board supplies only the marks the player has made. A connected
 // set of arms keeps its own character as it grows, splits and meets others.
-import {paintCast} from './tentacles.js?v=237';
+import {paintCast} from './tentacles.js?v=238';
 
 const ago=-100000;
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -104,11 +104,14 @@ function role(seed,c,used){
   }
   return first;
 }
-function chooseTone(B,V,c,phase,neighbors){
+// Light and octopus never share a color: the yellow light finds no yellow octopus on its way.
+const sameTone=[[0,2],[5,8],[1]];
+function chooseTone(B,V,c,phase,neighbors,banned=[]){
   const col=c%B.w,row=Math.floor(c/B.w);
   const base=(col+row+(V[c]===2?1:0))%2*5;
   let best=base,rank=Infinity;
   for(let i=0;i<5;i++){
+    if(banned.includes(base+i))continue;
     let cost=(phase+2*i)%5;
     for(const who of neighbors)if(who.shade===base+i){
       const close=who.cells.some(p=>Math.abs(p%B.w-col)<=3&&Math.abs(Math.floor(p/B.w)-row)<=3);
@@ -171,12 +174,13 @@ export class School {
       const old=inherited.get(cells),c=cells.find(n=>touched.has(n))??cells[0];
       const dna=old?.dna??((Math.imul(c,2654435761)>>>0)%997);
       const type=old?.type??role(B.artSeed||1,c,used);
-      const shade=old?.shade??chooseTone(B,V,c,dna,[...taken,...cast.filter(o=>o.fresh)]);
+      const banned=(view.flies||[]).flatMap((f,i)=>f.route.some(n=>cells.includes(n))?sameTone[i]||[]:[]);
+      const shade=old&&!banned.includes(old.shade)?old.shade:chooseTone(B,V,c,dna,[...taken,...cast.filter(o=>o.fresh)].filter(o=>o!==old),banned);
       const map=links(B,V,cells),anchor=center(B,V,cells,map,old?.anchor??c);
       const pair=B.edges[anchor][V[anchor]];
       const loop=cells.some(id=>view.loops.includes(id));
       const jar=loop?-1:pair.includes(old?.jar)&&homes.has(old.jar)?old.jar:pair.slice().reverse().find(p=>homes.has(p))??-1;
-      const changed=!old||cells.length!==old.cells.length||cells.some((n,i)=>n!==old.cells[i]);
+      const changed=!old||old.shade!==shade||cells.length!==old.cells.length||cells.some((n,i)=>n!==old.cells[i]);
       const moving=old&&(old.anchor!==anchor||old.jar!==jar);
       const top=changed||moving?trace(B,V,map,anchor,jar):old.top;
       const tree=jar<0?top:changed||moving?trace(B,V,map,anchor,-1):old.tree;
