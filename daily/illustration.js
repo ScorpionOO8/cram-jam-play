@@ -1,11 +1,11 @@
-import {jlCrownAt} from './markers.js?v=233';
-import {hatInk} from './faces.js?v=233';
-import {School} from './creatures.js?v=233';
-import {jars} from './tentacles.js?v=233';
-import {doorPoint} from './rules.js?v=233';
-import {fmtTime,longDate} from './model.js?v=233';
-import {resultPostcard} from './postcard.js?v=233';
-import {titleFor} from './titles.js?v=233';
+import {jlCrownAt} from './markers.js?v=234';
+import {hatInk} from './faces.js?v=234';
+import {School} from './creatures.js?v=234';
+import {jars} from './tentacles.js?v=234';
+import {doorPoint} from './rules.js?v=234';
+import {fmtTime,longDate} from './model.js?v=234';
+import {resultPostcard} from './postcard.js?v=234';
+import {titleFor} from './titles.js?v=234';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -56,7 +56,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=233'),json('img/atlas.json?v=233'),json('img/icons.json?v=233'),image('pieces.webp?v=233'),json('img/cast.json?v=233'),image('cast.webp?v=233'),image('jar-bad.webp?v=233'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=234'),json('img/atlas.json?v=234'),json('img/icons.json?v=234'),image('pieces.webp?v=234'),json('img/cast.json?v=234'),image('cast.webp?v=234'),image('jar-bad.webp?v=234'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -366,7 +366,8 @@ export class Drawing {
     const since=t?now-this.hintAt:1e5;
     (H?.squares||[]).forEach((c,i)=>{
       const [u,v]=this.center(c),q=Math.max(0,Math.min(1,(since-i*55)/260));
-      x.globalAlpha=(H.wrong?.32:H.pin!=null?.11:.21)*q;rounded(x,u-47.5,v-47.5,95,95,17,H.wrong?'#ff6f87':'#ffd251');x.globalAlpha=1
+      // Pale squares by day need far more color than dark ones by night.
+      x.globalAlpha=(H.wrong?(night?.32:.42):H.pin!=null?(night?.11:.5):(night?.21:.58))*q;rounded(x,u-47.5,v-47.5,95,95,17,H.wrong?'#ff6f87':'#ffd251');x.globalAlpha=1
     });
     B.holes.forEach((pair,i)=>{
       // Once an octopus reaches one end, both ends get a ring in its color: it is the same octopus over there.
@@ -427,7 +428,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false){
   const data=resultInfo(key,record,again),m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=233'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=234'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
