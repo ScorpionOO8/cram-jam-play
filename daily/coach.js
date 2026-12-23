@@ -1,9 +1,9 @@
-import {pieceCanvas} from './illustration.js?v=234';
+import {pieceCanvas} from './illustration.js?v=235';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // a card in the middle of the screen names it, as on the game's path. How to play holds the same words.
 const RULES=['Eat all the jam and avoid empty jars. Each number is how many scoops are left.',
-  'Fill every square. Tap again to flip, or swipe diagonally.','Don’t make a loop.'];
+  'Fill every square. Tap again to flip, once more to clear. Or swipe diagonally.','Don’t make a loop.'];
 const PIECES=[
  ['flies','fly0','Fireflies','Light bounces off octopi! Lead it home to its flower.'],
  ['hearts','heart0','Sweethearts','These two belong together. Put both hearts on one octopus!'],

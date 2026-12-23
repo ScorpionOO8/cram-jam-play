@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=234';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=234';
+import {Drawing} from './illustration.js?v=235';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=235';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -186,6 +186,10 @@ export class Controls {
     }else{
       // The first tap on a dotted square goes the way its dots point.
       const along=!back&&this.dots?.c===q.c&&!this.run.state.values[q.c]&&this.dots.v;
+      // A quick second tap there is the habit of tapping twice, and would undo what the hint just showed.
+      const f=this.filled;
+      if(!along&&f?.run===this.run&&f.c===q.c&&this.run.state.values[q.c]&&performance.now()-f.at<600){this.press(null);return}
+      this.filled=along?{run:this.run,c:q.c,at:performance.now()}:null;
       this.perform(()=>along?this.run.play([[q.c,along]]):this.run.tap(q.c,back))
     }
   }

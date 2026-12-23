@@ -165,7 +165,7 @@ export function solve(B,initial=B.empty()) {
 }
 
 // The game's words. Jam is counted in scoops, everywhere.
-const many=(n,word)=>n+' '+word+(n===1?'':'s');
+export const many=(n,word)=>n+' '+word+(n===1?'':'s');
 export const scoops=n=>many(n,'scoop');
 export const jamFor=(left,open)=>scoops(left)+' for '+many(open,'square');
 // What a tap on this jar would do.
@@ -201,8 +201,20 @@ export function hintFor(B,V,answer) {
       const c=wrong.find(c=>over?B.edges[c][V[c]].includes(j.p):touches(B,c,j.p)&&!B.edges[c][V[c]].includes(j.p));
       if(c==null)continue;
       const eating=j.count-j.left;
-      return fix(c,over?(j.count===0?'There’s no jam here!':'Only '+scoops(j.count)+' for '+(eating===1?'1 octopus':eating+' octopi')+'!'):
+      return fix(c,over?(j.count===0?'There’s no jam here!':'Only '+scoops(j.count)+' for '+many(eating,'square')+'!'):
         j.free.length?scoops(j.left)+' for only '+many(j.free.length,'square')+'!':scoops(j.left)+' left in this jar!',[j.p])
+    }
+    // The pieces: a square whose flip brings one right again comes first.
+    const red=w=>['clouds','tags','hearts','flies'].flatMap(k=>w[k].flatMap((o,i)=>(o.state??o)==='bad'||o.bad?[k+i]:[])),was=red(view);
+    for(const c of was.length?wrong:[]){
+      const other=V.slice();other[c]=answer[c];
+      const then=red(readBoard(B,other)),list=was.filter(k=>!then.includes(k)),kind=list[0]?.replace(/\d+$/,'');
+      if(!kind)continue;
+      const i=+list[0].slice(kind.length);
+      if(kind==='clouds')return fix(c,'Two grumps are sharing an octopus!',list.filter(k=>k.startsWith(kind)).map(k=>B.clouds[+k.slice(kind.length)]));
+      if(kind==='tags')return fix(c,'This octopus is too '+(view.tags[i].have>B.tags[i][1]?'big':'small')+' for its tag!',[B.tags[i][0]]);
+      if(kind==='hearts')return fix(c,'These sweethearts can’t meet!',B.hearts[i]);
+      return {...fix(c,'This light is heading the wrong way!'),doors:B.flies[i]}
     }
     return fix(wrong[0],'Wrong way!')
   }
