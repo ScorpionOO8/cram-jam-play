@@ -1,6 +1,6 @@
 // The public board supplies only the marks the player has made. A connected
 // set of arms keeps its own character as it grows, splits and meets others.
-import {paintCast} from './tentacles.js?v=236';
+import {paintCast} from './tentacles.js?v=237';
 
 const ago=-100000;
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -42,11 +42,16 @@ function center(B,V,cells,map,was){
 // the neck. Continue the main stroke around turns, and blend branches into it.
 function trace(B,V,map,anchor,home){
   const used=new Set(),seen=new Set(),lines=[],gates=new Set(B.holes.flat());
-  let tips=0;
+  let tips=0,ring=false;
+  const [near,far]=B.edges[anchor][V[anchor]];let first=near;
+  // An arm that goes straight on from the ring's last cell is that cell's own.
+  const straight=(from,to)=>map.get(to).some(l=>l.c>=0&&!used.has(l.c)&&l.p-to===to-from);
   const next=(to,c,from,at)=>{
     if(c>=0)used.add(c);
     const length=c<0?0:from<0?Math.SQRT1_2*100:Math.SQRT2*100;
     const s={c,from,to,at,length,children:[],count:1,after:0};
+    // A ring that comes back to the head's own cell ends right at it. What goes on from there belongs to that side.
+    if(from>=0&&first!=null&&to!==first&&(to===near||to===far)&&!straight(from,to)){ring=true;tips++;s.closed=true;return s}
     if(seen.has(to)){s.closed=true;return s}
     seen.add(to);
     for(const link of map.get(to)){
@@ -55,7 +60,7 @@ function trace(B,V,map,anchor,home){
       s.children.push(child);
     }
     if(!s.children.length){
-      s.loose=!gates.has(to)&&!B.jars.some(j=>j.p===to);tips++;
+      s.loose=!(ring&&from<0)&&!gates.has(to)&&!B.jars.some(j=>j.p===to);tips++;
     }else{
       s.children.sort((a,b)=>b.after+b.length-a.after-a.length);
       s.count=s.children.reduce((sum,ch)=>sum+ch.count,0);

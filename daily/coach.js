@@ -1,9 +1,10 @@
-import {pieceCanvas} from './illustration.js?v=236';
+import {pieceCanvas} from './illustration.js?v=237';
 
 // The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
 // a card in the middle of the screen names it, as on the game's path. How to play holds the same words.
-const RULES=['Eat all the jam and avoid empty jars. Each number is how many scoops are left.',
-  'Fill every square. Tap again to flip, once more to clear. Or swipe diagonally.','Don’t make a loop.'];
+// The rules are written like the pieces: a name, and a line under it where there is more to say.
+const RULES=[['Eat all the jam and avoid empty jars','Each number is how many scoops are left.'],
+  ['Fill every square','Tap again to flip, once more to clear. Or swipe diagonally.'],['Don’t make a loop']];
 const PIECES=[
  ['flies','fly0','Fireflies','Light bounces off octopi! Lead it home to its flower.'],
  ['hearts','heart0','Sweethearts','These two belong together. Put both hearts on one octopus!'],
@@ -19,7 +20,10 @@ export const dayPieces=B=>PIECES.filter(([k])=>B[k].length).map(([k])=>k);
 
 function rulesList(){
   const ol=document.createElement('ol');ol.className='rules-list';
-  for(const t of RULES){const li=document.createElement('li');li.textContent=t;ol.append(li)}
+  for(const [name,line] of RULES){
+    const li=document.createElement('li'),p=document.createElement('p'),b=document.createElement('strong');
+    b.textContent=name;p.append(b,line||'');li.append(p);ol.append(li)
+  }
   return ol
 }
 function row(img,name,line){
@@ -35,11 +39,9 @@ function row(img,name,line){
 export function tutorial(node,B){
   node.append(rulesList());
   const today=PIECES.filter(([k])=>B[k].length);
-  if(today.length){
-    const h=document.createElement('h3');h.textContent='On today’s board';node.append(h);
-    for(const [,img,name,line] of today)node.append(row(img,name,line))
-  }
-  const h=document.createElement('h3');h.textContent='Optional';node.append(h);
+  // One thin line between the rules and the rest.
+  node.append(document.createElement('hr'));
+  for(const [,img,name,line] of today)node.append(row(img,name,line));
   for(const [img,name,line] of BASICS)node.append(row(img,name,line));
 }
 
@@ -90,7 +92,7 @@ export class Cards{
       card.append(h,rulesList());
       const today=PIECES.filter(([q])=>(this.pieces||[]).includes(q));this.pieces=null;
       if(today.length){
-        const t=document.createElement('h3');t.textContent='On today’s board';card.append(t);
+        card.append(document.createElement('hr'));
         for(const [,img,name,line] of today)card.append(row(img,name,line))
       }
       card.append(go);el.replaceChildren(dim,card);el.hidden=false;

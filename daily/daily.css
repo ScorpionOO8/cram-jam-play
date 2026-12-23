@@ -110,8 +110,6 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 #content>button{width:100%}
 /* One piece: its picture, its name and what it asks, straight on the page as in the game's Help. */
 .rule{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:12px}
-.rule strong{display:block;font-size:1.125rem;line-height:1.35;margin-bottom:2px}
-.rule p{text-wrap:pretty}
 #sheet .result-draft{--draft-field:var(--card);--draft-line:var(--line)}
 #sheet[data-panel=share] #content{gap:0}
 @media(max-height:640px){
@@ -139,6 +137,9 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 #first{padding:6px 8px;text-align:center;font-size:.9rem;color:var(--muted)}
 #unlock{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--shade);border-top:1.5px solid var(--line);padding:12px 4px 14px;font-weight:800;font-size:clamp(.9rem,4vw,1.04rem)}
 #unlock .icon{width:22px;height:22px}
+#newday{display:block;width:100%;background:var(--shade);border:0;border-top:1.5px solid var(--line);padding:14px 4px 15px;font:inherit;font-weight:800;color:#6e459e;cursor:pointer}
+#newday[hidden]{display:none}
+:root[data-theme=dark] #newday{color:#83e8de}
 #countdown{font-variant-numeric:tabular-nums;font-size:1.16em;color:#6e459e}
 :root[data-theme=dark] #countdown{color:#83e8de}
 #result .actions button{font-size:clamp(.9rem,4.2vw,1.1rem);padding-inline:4px;gap:6px}
@@ -219,9 +220,14 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 @media (max-width:374px),(max-height:700px){#jcard.mech .jc{--ic:50px;--gap:11px;--pad:14px;width:min(calc(100% - 24px),380px)}#jcard.mech .jc.many{--ic:40px;--gap:7px;--pad:12px}#jcard.mech .jc-tx span{font-size:1rem}#jcard.mech .jc.many .jc-tx span{font-size:.90625rem}}
 @media (max-height:430px){#jcard.mech .jc{width:min(calc(100% - 24px),560px)}#jcard.mech .jc.many{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;width:min(calc(100% - 16px),640px)}#jcard.mech .many .jc-go{grid-column:1/-1}}
 #jcard h2{margin:0 0 12px}
-.rules-list{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;gap:9px}
-.rules-list li{counter-increment:r;display:flex;gap:10px;align-items:flex-start;font-size:1.0625rem;font-weight:700;line-height:1.3;text-wrap:balance}
-.rules-list li::before{content:counter(r);flex:none;width:25px;height:25px;border-radius:50%;background:var(--gold);color:#392039;font-size:.875rem;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px var(--rim)}
+.rules-list{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;gap:14px}
+.rules-list li{counter-increment:r;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+.rules-list li::before{content:counter(r);justify-self:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#392039;font-size:1rem;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px var(--rim)}
+#jcard .jc:not(:has(.rule)) .rules-list li{grid-template-columns:30px 1fr}
+.rules-list strong,.rule strong{display:block;font-size:1.0625rem;line-height:1.27;margin-bottom:2px;text-wrap:balance}
+.rules-list strong:last-child{margin:0}
+.rules-list p,.rule p{font-size:.9375rem;font-weight:400;line-height:1.35;text-wrap:pretty}
+#jcard hr,#content hr{width:100%;height:0;margin:2px 0;border:0;border-top:2px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:2px}
 #jcard .jc-go{display:flex;justify-content:flex-end;margin-top:16px}
 #jcard.mech .jc-go{margin:0;justify-content:center;flex:none}
 #jcard .jc-go button{padding:10px 22px 13px;box-shadow:inset 0 -2.65px var(--honey),0 0 0 1.5px var(--rim),var(--drop)}
@@ -229,17 +235,10 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 .jc-tx{flex:1;min-width:0}
 .jc-tx b{display:block;font-size:.8125rem;opacity:.65;letter-spacing:.02em;text-transform:uppercase}
 .jc-tx span{display:block;font-size:1.0625rem;line-height:1.28;text-wrap:pretty}
-#jcard.rules h3{margin:16px 0 2px;font-size:1rem}
-#jcard.rules .rule{margin-top:8px}
-#jcard.rules .rule strong{font-size:1.0625rem;margin:0}
-#jcard.rules .rule p{font-size:.9375rem;font-weight:400;line-height:1.32}
+#jcard.rules hr{margin:16px 0}
+#jcard.rules .rule+.rule{margin-top:14px}
 @keyframes jcin{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
 @keyframes jcfade{from{opacity:0}}
-/* Help: the rules on a panel of their own, numbers in the icon column, words in line with the names below */
-#content .rules-list{gap:11px;padding:13px 12px 14px;margin:0 2px 4px;background:var(--card);border-radius:18px;box-shadow:inset 0 -2.65px var(--lip),0 0 0 1.5px var(--rim),0 2.6px 0 1px #1b12331f}
-:root[data-theme=dark] #content .rules-list{--lip:#26324c}
-#content .rules-list li{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:12px}
-#content .rules-list li::before{width:30px;height:30px;font-size:1rem;justify-self:center}
 
 /* A word beside a square or a jar */
 #nudge{position:fixed;z-index:15;left:0;top:0;width:max-content;max-width:min(272px,calc(100vw - 20px));padding:8px 13px 11px;border-radius:17px;background:var(--card);color:var(--ink);font-size:1rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance;pointer-events:none;box-shadow:inset 0 -3px #5fd0cf,0 0 0 1.5px var(--rim),var(--drop);transform-origin:var(--tx,50%) 100%;animation:nudge .2s cubic-bezier(.2,.9,.3,1.25) both}

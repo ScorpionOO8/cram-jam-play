@@ -1,7 +1,7 @@
-import {gameLink,longDate} from './model.js?v=236';
-import {card,icon,resultInfo} from './illustration.js?v=236';
+import {gameLink,longDate} from './model.js?v=237';
+import {card,icon,resultInfo} from './illustration.js?v=237';
 
-import {browserSender,shareResult,shareActions} from './compose.js?v=236';
+import {browserSender,shareResult,shareActions} from './compose.js?v=237';
 
 export function caption(key,result,replay=false) {
   const r=resultInfo(key,result,replay);

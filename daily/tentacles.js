@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=236';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=237';
 const pi=Math.PI,turn=2*pi;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
@@ -133,7 +133,8 @@ function movingArm(scene,o,h,f,line,index){
   const extent=s=>f.still?1:1-(1-clamp((f.now-(scene.events[s.c]??-1e5))/215))**3;
   const newShape=(s,t)=>{
     const color=o.previous.get(s.c);
-    let tint=h.tint;
+    // Only the arms in the loop are red. The others keep their own color, wherever the head sits.
+    let tint=h.tint===red?scene.skin.tones[o.shade]:h.tint;
     if(scene.view.loops.includes(s.c))tint=red;
     else if(color!=null&&!f.still)tint=blend(scene.skin.tones[color],tint,smooth((f.now-o.touch-70-t*.28)/258));
     return {tint,pts:[],loop:tint===red}
