@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=281';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=282';
 const pi=Math.PI,turn=2*pi;
 // How far the two tips of a ring stay from the middle of its last cell.
 export const tipGap=8;
@@ -186,7 +186,9 @@ function movingArm(scene,o,h,f,line,index){
       }
       return [x-ay*v,y+ax*v,r]
     };
-    const first=sample(start),piece=newShape(s,s.at);
+    // (each point remembers its square, for the light)
+    const tagged=d=>{const p=sample(d);p[5]=s.c;return p};
+    const first=tagged(start),piece=newShape(s,s.at);
     if(!part){
       result.push(part=piece);
       if(s.branch&&s.branch.from!==s.to&&s.from!==h.jar){
@@ -204,7 +206,7 @@ function movingArm(scene,o,h,f,line,index){
     if(turnAt&&P.length)bend(P,turnAt,first);
     if(turnAt||!P.length)P.push(first);
     const num=Math.max(1,Math.ceil(reach/(inJar?5.5:8.8)));
-    for(let j=1;j<=num;j++)P.push(sample(start+reach*j/num));
+    for(let j=1;j<=num;j++)P.push(tagged(start+reach*j/num));
     if(s.loose&&progress>.66){
       const last=P.at(-1);
       let X=last[0],Y=last[1],a=Math.atan2(ay,ax);
@@ -322,6 +324,20 @@ function removing(L,old,now,tone){
 export function paintCast(x,scene,f){
   const L=scene.layout,layers=[],heads=[];
   scene.inside=new Map();
+  // Where the arms are that a light meets, as they are drawn now: runs of [x, y, half its width] by square.
+  const ways=new Set((scene.view.flies||[]).flatMap(f=>f.route));scene.mids=new Map();
+  const note=pts=>{
+    let run=null,was=-1;
+    pts.forEach((p,i)=>{
+      const c=p[5]??was;
+      if(c!==was){
+        if(run)run.push(p);
+        run=ways.has(c)?[pts[Math.max(0,i-1)]]:null;was=c;
+        if(run)scene.mids.set(c,[...scene.mids.get(c)||[],run])
+      }
+      if(run)run.push(p)
+    })
+  };
   scene.gates??=new Set(L.b.holes.flat());
   const ink=f.ink=f.night?'#130a1d':'#2a1636',cast=f.night?'rgba(6,2,14,.24)':'rgba(58,22,74,.12)';
   for(const a of scene.old){
@@ -336,7 +352,7 @@ export function paintCast(x,scene,f){
     h.tree.lines.forEach((line,num)=>{
       for(const {tint,pts,loop} of movingArm(scene,o,h,f,line,num)){
         if(pts.length<2)continue;
-        relax(pts);
+        relax(pts);if(ways.size)note(pts);
         const target=tint===h.tint?body:layer(h.armInk);
         target.tint=tint;target.loop=loop;
         if(target!==body)layers.push(target);

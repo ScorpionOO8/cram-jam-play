@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=281';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=281';
+import {Drawing} from './illustration.js?v=282';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=282';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {

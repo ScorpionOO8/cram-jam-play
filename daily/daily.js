@@ -1,9 +1,9 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=281';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=281';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=281';
-import {Controls} from './controls.js?v=281';
-import {tutorial,Cards,dayPieces} from './coach.js?v=281';
-import {share,prepare,picture,caption} from './share.js?v=281';
+import {loadArt,decorate,json,dark} from './illustration.js?v=282';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=282';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=282';
+import {Controls} from './controls.js?v=282';
+import {tutorial,Cards,dayPieces} from './coach.js?v=282';
+import {share,prepare,picture,caption} from './share.js?v=282';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -59,7 +59,7 @@ function notify(message,ms=2600) {
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=281")';
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=282")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -94,7 +94,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=281';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=282';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -208,7 +208,20 @@ for(const evt of ['pointerdown','keydown'])document.addEventListener(evt,hideBub
 window.addEventListener('resize',hideBubble);
 // A number stays on one line with what it counts.
 const together=t=>t.replace(/(\d) (?=scoop|octop|square)/g,'$1\u00a0');
-// spots are points on the board that the words are about: the bubble stands above all of them, or else below.
+// How much of what the words are about a bubble at x, y (w by h) would hide: the face of each octopus at that place counts most,
+// then the squares to flip, then other faces.
+function hides(q,x,y,w,h){
+  const d=controls.drawing,{B,view:v}=run,V=run.state.values,school=d.school,pin=q.pin??null,j=pin==null?null:v.jars.find(j=>j.p===pin);
+  const pt=pin!=null?d.point(pin):q.door!=null?d.door(q.door):d.center(q.c);
+  const by=B.cells.filter(c=>{const m=d.center(c);return V[c]&&Math.hypot(m[0]-pt[0],m[1]-pt[1])<80}),mine=new Set(by.map(c=>school.owners[c]));
+  const part=p=>{const u=Math.min(x+w,p.x+p.r)-Math.max(x,p.x-p.r),t=Math.min(y+h,p.y+p.r)-Math.max(y,p.y-p.r);return u>0&&t>0?u*t/(4*p.r*p.r):0};
+  let cost=0;
+  for(const o of school.cast)if(o.pose)cost+=part(controls.screen([o.pose.x,o.pose.y],25))*(mine.has(o)?3:.5);
+  for(const c of by){const into=pin!=null&&B.edges[c][V[c]].includes(pin);if(!j||j.left<0&&into||j.left>=0&&!into)cost+=part(controls.screen(d.center(c),32))}
+  return cost
+}
+// spots are points on the board that the words are about: the bubble stands above all of them, or else below. With no spots it stands
+// above the jar, or points up from under it when it would hide a face or a square to flip, or slides along.
 function bubble(text,q,ms=4200,spots=[]){
   if(!controls||!q)return;
   if(!bubbleEl){
@@ -231,7 +244,14 @@ function bubble(text,q,ms=4200,spots=[]){
   else if(under&&under.y+under.r+10+h<=stage.bottom-4){x=under.x;top=under.y+under.r+10;below=true}
   else if(top<floor){top=at.y+at.r+10;below=true}
   if(top+h>innerHeight-pad){top=Math.max(floor,innerHeight-pad-h);loose=true}
-  const left=Math.max(pad,Math.min(innerWidth-pad-w,x-w/2));
+  const lane=(x,lead=w/2)=>Math.max(pad,Math.min(innerWidth-pad-w,x-lead));let left=lane(x);
+  if(!pts.length&&!below&&!loose){
+    // Above, then under it, and with a face on both sides it slides along: what hides the least wins.
+    const low=at.y+at.r+10,ways=[[top,false,0]];if(low+h<=stage.bottom-4)ways.push([low,true,.3]);
+    for(const o of [...ways])ways.push([o[0],o[1],o[2]+.4,24],[o[0],o[1],o[2]+.4,w-24]);
+    const best=ways.map(o=>({o,at:lane(x,o[3])})).map(v=>({...v,cost:v.o[2]+hides(q,v.at,v.o[0],w,h)})).reduce((a,b)=>b.cost<a.cost-.01?b:a);
+    [top,below]=best.o;left=best.at
+  }
   el.classList.toggle('below',below);el.classList.toggle('loose',loose);
   el.style.left=left+'px';el.style.top=top+'px';el.style.setProperty('--tx',Math.max(20,Math.min(w-20,x-left))+'px');
   void el.offsetHeight;el.style.animation='';
@@ -358,7 +378,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=281',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=282',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -470,7 +490,7 @@ $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=281" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=282" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());

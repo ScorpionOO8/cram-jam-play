@@ -1,11 +1,11 @@
-import {jlCrownAt} from './markers.js?v=281';
-import {hatInk} from './faces.js?v=281';
-import {School} from './creatures.js?v=281';
-import {jars} from './tentacles.js?v=281';
-import {doorPoint} from './rules.js?v=281';
-import {fmtTime,longDate} from './model.js?v=281';
-import {resultPostcard} from './postcard.js?v=281';
-import {titleFor} from './titles.js?v=281';
+import {jlCrownAt} from './markers.js?v=282';
+import {hatInk} from './faces.js?v=282';
+import {School} from './creatures.js?v=282';
+import {jars} from './tentacles.js?v=282';
+import {doorPoint} from './rules.js?v=282';
+import {fmtTime,longDate} from './model.js?v=282';
+import {resultPostcard} from './postcard.js?v=282';
+import {titleFor} from './titles.js?v=282';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -56,7 +56,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=281'),json('img/atlas.json?v=281'),json('img/icons.json?v=281'),image('pieces.webp?v=281'),json('img/cast.json?v=281'),image('cast.webp?v=281'),image('jar-bad.webp?v=281'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=282'),json('img/atlas.json?v=282'),json('img/icons.json?v=282'),image('pieces.webp?v=282'),json('img/cast.json?v=282'),image('cast.webp?v=282'),image('jar-bad.webp?v=282'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -171,9 +171,9 @@ function drawLight(x,beam,{points,turns,color,bad,open},time,now){
   pass(22,c,.2);pass(6.8+2*boardInk,line);pass(6.8,c);pass(3,lighter(c,.62));
   if(time){x.setLineDash([7,17]);x.lineDashOffset=-(time*.075)%24;pass(3,'#ffffff');x.setLineDash([])}
   let d=0;
-  turns.forEach((v,k)=>{
+  turns.forEach((u,k)=>{
     d+=legs[k];if(beam.len<d-1)return;
-    const [a,b]=points[k+1],u=v===1?[Math.SQRT1_2,Math.SQRT1_2]:[Math.SQRT1_2,-Math.SQRT1_2];
+    const [a,b]=points[k+1];
     const age=Math.min(1,(beam.len-d)/90),r=(6.3+(time?(Math.floor(now/170+k)%2)*1.1:0))*(1+(time?.9*Math.sin(Math.PI*age):0));
     x.strokeStyle='#ffffff';x.lineWidth=4.2;
     x.beginPath();x.moveTo(a-u[0]*10,b-u[1]*10);x.lineTo(a+u[0]*10,b+u[1]*10);x.stroke();
@@ -285,27 +285,55 @@ export class Drawing {
     return this.quiet||age>=700?1:1+.28*Math.sin(age/700*Math.PI)*(1-age/900)
   }
   // The way of one light: from the lamp, square by square, to its flower, off the board or on to the next open square.
+  // Light is light. It leaves the firefly dead straight and turns where it meets the arm as that arm is drawn just now, so when the
+  // arm sways or hops, the light that comes off it slides along with it. An arm is thicker than a light: a small sway only moves
+  // the spark along its skin. This gives where the light, travelling across (flat) or up and down at `line`, meets the arm in
+  // square c, how much room the arm's thickness leaves, and which way the arm runs there.
+  touch(c,flat,line){
+    const m=this.center(c),o=this.school.owners[c],s=this.run.state.values[c]===1?1:-1,K=Math.SQRT1_2,far=flat?0:1,by=1-far;
+    const h=o?.pose,q=[m[0],m[1]-(h?.hop||0)],plain={at:q[far]+s*(line-q[by]),room:5,u:[K,s*K]};
+    // (a head is in the way: the light turns on its visor)
+    if(h&&h.full&&h.glass<.5&&Math.hypot(h.x-q[0],h.y-q[1])<30)return {...plain,room:13};
+    let best=plain,near=46;
+    for(const run of this.school.mids?.get(c)||[])for(let i=1;i<run.length;i++){
+      const a=run[i-1],b=run[i],A=a[by]-line,B=b[by]-line;
+      if(A*B>0||A===B)continue;
+      const t=A/(A-B),at=a[far]+(b[far]-a[far])*t,d=Math.abs(at-m[far]);
+      if(d>=near)continue;
+      const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y)||1,k=x*K+y*s*K<0?-1:1;
+      near=d;best={at,room:(a[2]+(b[2]-a[2])*t)*1.05,u:[k*x/l,k*y/l]}
+    }
+    return best
+  }
   light(i,now){
     const [d,end]=this.b.flies[i],f=this.run.view.flies[i],V=this.run.state.values;
-    const points=[this.door(d)],turns=f.route.map(c=>V[c]);points[0][1]+=9;
-    for(const c of f.route)points.push(this.center(c));
-    if(f.lit){const e=this.door(end);e[1]-=2;points.push(e)}
-    else if(f.exit!=null&&f.exit>=0)points.push(this.door(f.exit,0),this.door(f.exit));
-    else if(f.next!=null)points.push(this.center(f.next));
-    if(points.length>1){const [a,b]=points;if(Math.abs(a[0]-b[0])>Math.abs(a[1]-b[1]))a[1]=b[1];else a[0]=b[0]}
+    const start=this.door(d),turns=[],beam=this.beams[i]??={key:null,len:0,cells:[],at:now,lit:0,ease:new Map()};
+    const dt=Math.max(0,Math.min(40,now-beam.at));beam.at=now;
+    const first=f.route.length?this.center(f.route[0]):f.next!=null?this.center(f.next):start;
+    let flat=Math.abs(first[0]-start[0])>Math.abs(first[1]-start[1]),line=first[flat?1:0];
+    const on=w=>flat?[w,line]:[line,w],go=q=>points.push(on(q[flat?0:1])),points=[on(flat?start[0]:start[1]+9)];
+    f.route.forEach((c,k)=>{
+      const m=this.center(c)[flat?0:1],t=this.touch(c,flat,line);
+      let w=Math.max(m-36,Math.min(m+36,Math.max(t.at-t.room,Math.min(t.at+t.room,m))));
+      // (an arm that has just come, or a head that has just gone: the light slides over instead of jumping)
+      let e=beam.ease.get(k);if(e?.c!==c)beam.ease.set(k,e={c,w,off:0});
+      if(Math.abs(w-e.w)>7)e.off+=e.w-w;
+      e.off=this.quiet?0:e.off*Math.exp(-dt/45);e.w=w;
+      // (and it never lets go of the arm on the way)
+      w=Math.max(Math.min(w,t.at-t.room-1.5),Math.min(Math.max(w,t.at+t.room+1.5),w+e.off));e.off=w-e.w;
+      points.push(on(w));turns.push(t.u);line=w;flat=!flat
+    });
+    if(f.lit){const e=this.door(end);e[1]-=2;go(e)}
+    else if(f.exit!=null&&f.exit>=0){go(this.door(f.exit,0));go(this.door(f.exit))}
+    else if(f.next!=null)go(this.center(f.next));
     const legs=points.slice(1).map((p,k)=>Math.hypot(p[0]-points[k][0],p[1]-points[k][1])),total=legs.reduce((a,b)=>a+b,0);
-    const key=f.route.map(c=>c+':'+V[c]).join()+f.exit+f.next;
-    const beam=this.beams[i]??={key,len:0,was:points,at:now,lit:0};
+    const cells=f.route.map(c=>c+':'+V[c]),key=cells.join()+f.exit+f.next;
     if(beam.key!==key){
       // It keeps the part of its way that is still the same.
       let same=0;
-      for(let k=1;k<Math.min(beam.was.length,points.length);k++){
-        if(Math.hypot(beam.was[k][0]-points[k][0],beam.was[k][1]-points[k][1])>9)break;
-        same+=legs[k-1]
-      }
-      beam.len=Math.min(beam.len,same);beam.key=key;beam.was=points
-    }
-    const dt=Math.max(0,Math.min(40,now-beam.at));beam.at=now;
+      for(let k=0;k<Math.min(beam.cells.length,cells.length)&&beam.cells[k]===cells[k];k++)same+=legs[k];
+      beam.len=Math.min(beam.len,same);beam.key=key;beam.cells=cells
+    }else if(beam.full)beam.len=total;   // (its way grows and shrinks a little as the arms sway)
     beam.len=this.quiet?total:Math.min(total,beam.len+dt*2.4);
     beam.full=beam.len>=total-1;
     if(!beam.full||!f.lit)beam.lit=0;else if(!beam.lit)beam.lit=now;
@@ -431,7 +459,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false){
   const data=resultInfo(key,record,again),m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=281'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=282'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
