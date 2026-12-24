@@ -206,28 +206,25 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
  :is([data-fit=compact],[data-fit=short]) #actions .icon{width:18px;height:18px}
 }
 
-/* The game's cards: the rules card on a first visit, and one card with whatever is new that day */
+/* The game's card: one with whatever is new that day */
 #jcard{position:fixed;inset:0;z-index:20;pointer-events:none}
 #jcard .jc-dim{position:absolute;inset:0;background:#1e122861;pointer-events:auto;animation:jcfade .2s ease-out}
 #jcard .jc{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(calc(100% - 28px),400px);pointer-events:auto;background:var(--card);color:var(--ink);border-radius:21px;overflow:auto;text-align:left;
  box-shadow:inset 0 -2.65px var(--lip),0 0 0 1.5px var(--rim),0 2.8px 0 1px #1b12332e;animation:jcin .24s cubic-bezier(.2,.9,.3,1.15)}
 :root[data-theme=dark] #jcard .jc{--lip:#26324c}
-#jcard.rules .jc{padding:18px 18px 16px;max-height:calc(100dvh - var(--top) - var(--bottom))}
 #jcard.mech .jc{--ic:62px;--gap:15px;--pad:18px;max-height:calc(100dvh - 16px);display:flex;flex-direction:column;gap:var(--gap);padding:var(--pad) var(--pad) calc(var(--pad) - 1px);width:min(calc(100% - 32px),380px);outline:none}
 #jcard.mech .jc-row{display:flex;gap:14px;align-items:center;flex:none}
 #jcard.mech .jc-row canvas{flex:none;width:var(--ic);height:var(--ic)}
 #jcard.mech .jc.many{--ic:46px;--gap:10px;--pad:14px}
 @media (max-width:374px),(max-height:700px){#jcard.mech .jc{--ic:50px;--gap:11px;--pad:14px;width:min(calc(100% - 24px),380px)}#jcard.mech .jc.many{--ic:40px;--gap:7px;--pad:12px}#jcard.mech .jc-tx span{font-size:1rem}#jcard.mech .jc.many .jc-tx span{font-size:.90625rem}}
 @media (max-height:430px){#jcard.mech .jc{width:min(calc(100% - 24px),560px)}#jcard.mech .jc.many{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;width:min(calc(100% - 16px),640px)}#jcard.mech .many .jc-go{grid-column:1/-1}}
-#jcard h2{margin:0 0 12px}
 .rules-list{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;gap:14px}
 .rules-list li{counter-increment:r;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
 .rules-list li::before{content:counter(r);justify-self:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#392039;font-size:1rem;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px var(--rim)}
-#jcard .jc:not(:has(.rule)) .rules-list li{grid-template-columns:30px 1fr}
 .rules-list strong,.rule strong{display:block;font-size:1.0625rem;line-height:1.27;margin-bottom:2px;text-wrap:balance}
 .rules-list strong:last-child{margin:0}
 .rules-list p,.rule p{font-size:.9375rem;font-weight:400;line-height:1.35;text-wrap:pretty}
-#jcard hr,#content hr{width:100%;height:0;margin:2px 0;border:0;border-top:2px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:2px}
+#content hr{width:100%;height:0;margin:2px 0;border:0;border-top:2px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:2px}
 #jcard .jc-go{display:flex;justify-content:flex-end;margin-top:16px}
 #jcard.mech .jc-go{margin:0;justify-content:center;flex:none}
 #jcard .jc-go button{padding:10px 22px 13px;box-shadow:inset 0 -2.65px var(--honey),0 0 0 1.5px var(--rim),var(--drop)}
@@ -235,8 +232,6 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 .jc-tx{flex:1;min-width:0}
 .jc-tx b{display:block;font-size:.8125rem;opacity:.65;letter-spacing:.02em;text-transform:uppercase}
 .jc-tx span{display:block;font-size:1.0625rem;line-height:1.28;text-wrap:pretty}
-#jcard.rules hr{margin:16px 0}
-#jcard.rules .rule+.rule{margin-top:14px}
 @keyframes jcin{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
 @keyframes jcfade{from{opacity:0}}
 
@@ -253,3 +248,41 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .keyrows{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:9px 18px}.keyrows div{display:flex;align-items:center;gap:10px;min-width:0}.keyrows div:nth-child(-n+3){grid-column:1/-1}.keyrows dt{display:flex;gap:4px;flex:none;min-width:58px}.keyrows dd{margin:0;font-size:.9375rem;line-height:1.3}
 kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border-box;padding:0 7px;border-radius:8px;font:700 14px/1 inherit;font-family:inherit;color:#38253e;background:#fff2db;box-shadow:inset 0 0 0 1.5px #b98f86,0 2px 0 #b98f86}
+
+/* The first lesson: Ollie over a little board, as on the game's level 1. */
+#skip{justify-self:start;padding:0 17px 3px;--accent:#ff9f7c}
+.lesson{grid-template-rows:auto minmax(max-content,.82fr) minmax(0,auto) minmax(max-content,1fr)!important}
+.lesson #stage{height:min(402px,100vw - 2*var(--side))}
+.lesson #actions{align-self:end}
+#guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
+#guide[hidden],#guide.hush{display:flex!important;visibility:hidden}
+#playfield:not(.lesson) #guide{display:none!important}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=285") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
+:root[data-theme=dark] #guide i{background-position-y:100%}
+#guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}
+#guide svg{position:absolute;left:-10px;top:calc(50% - 12px);overflow:visible}
+#guide path{fill:var(--card);stroke:var(--rim);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#guide.new p{animation:hello .44s ease-out}
+#guide.new i{animation:perk .48s ease-out,blink 3.9s step-end infinite}
+#guide.new.happy i{animation:perk .48s ease-out}
+@keyframes bob{from{transform:translateY(1.5px) rotate(-1.6deg)}to{transform:translateY(-1.5px) rotate(1.6deg)}}
+@keyframes blink{0%{background-position-x:50%}3.2%{background-position-x:0}}
+@keyframes hello{0%{opacity:.2;transform:translateY(6px) scale(.86)}56%{opacity:1;transform:translateY(-1px) scale(1.035)}100%{transform:none}}
+@keyframes perk{0%,100%{transform:none}42%{transform:translateY(-5px) rotate(-7deg)}73%{transform:rotate(3deg)}}
+#actions.ready>button:not(#begin){display:none}
+#actions #begin{flex-direction:row;font-size:1.125rem}
+@media(max-width:359px),(max-height:670px){
+ #guide{min-height:82px;gap:10px;padding-bottom:4px}
+ #guide i{width:92px;height:92px;margin:-10px -8px -10px -10px}
+ #guide p{font-size:1rem;padding:9px 13px 12px}
+}
+@media(max-height:565px) and (min-aspect-ratio:6/5){
+ .lesson{--say:clamp(122px,22vw,150px);grid-template-columns:min(16vw,135px) minmax(var(--say),1fr) auto clamp(104px,14vw,116px)!important;grid-template-rows:1fr!important}
+ .lesson #stage{height:100%;width:min(100vh - 12px,402px,100vw - min(16vw,135px) - clamp(104px,14vw,116px) - var(--say) - 12px - 2*var(--side))}
+ .lesson #actions{align-self:center}
+ #guide{flex-direction:column;align-self:center;gap:9px;padding:0 4px}
+ #guide p{font-size:clamp(.875rem,2.3vw,1rem);padding:8px 11px 11px}
+ #guide svg{left:calc(50% - 5px);top:-16px;transform:rotate(90deg)}
+ #skip{justify-self:center;order:0}
+}

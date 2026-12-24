@@ -1,11 +1,12 @@
-import {jlCrownAt} from './markers.js?v=283';
-import {hatInk} from './faces.js?v=283';
-import {School} from './creatures.js?v=283';
-import {jars} from './tentacles.js?v=283';
-import {doorPoint} from './rules.js?v=283';
-import {fmtTime,longDate} from './model.js?v=283';
-import {resultPostcard} from './postcard.js?v=283';
-import {titleFor} from './titles.js?v=283';
+import {jlCrownAt} from './markers.js?v=285';
+import {hatInk} from './faces.js?v=285';
+import {School} from './creatures.js?v=285';
+import {jars} from './tentacles.js?v=285';
+import {doorPoint} from './rules.js?v=285';
+import {fmtTime,longDate} from './model.js?v=285';
+import {resultPostcard} from './postcard.js?v=285';
+import {titleFor} from './titles.js?v=285';
+import {hand,BEAT} from './hand.js?v=285';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -56,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=283'),json('img/atlas.json?v=283'),json('img/icons.json?v=283'),image('pieces.webp?v=283'),json('img/cast.json?v=283'),image('cast.webp?v=283'),image('jar-bad.webp?v=283'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=285'),json('img/atlas.json?v=285'),json('img/icons.json?v=285'),image('pieces.webp?v=285'),json('img/cast.json?v=285'),image('cast.webp?v=285'),image('jar-bad.webp?v=285'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -90,7 +91,7 @@ export function pieceCanvas(name,size=42){
 // from the displayed tile size, independently of the canvas resolution.
 function tray(x,B,p,kind,flip,k){
   let path;
-  if(!B.mask.includes('0')&&B.w===5){
+  if(!B.rim||!B.mask.includes('0')&&B.w===5){
     const r=Math.round(100*Math.min(41.8,Math.max(16,25/k)))/100;
     path=new Path2D();path.roundRect(-38,-38,B.w*100+76,B.h*100+76,r)
   }else path=new Path2D(B.rim);
@@ -154,6 +155,7 @@ function spark(x,cx,cy,r,color,line,turn=0,stretch=1){
   shape(r*1.25);x.strokeStyle=x.fillStyle=color;x.lineWidth=1.6;x.stroke();x.fill();
   shape(r*.8);x.fillStyle='#ffffff';x.fill();x.restore()
 }
+const mix=(a,b,t)=>'rgb('+[1,3,5].map(i=>{const u=parseInt(a.slice(i,i+2),16);return Math.round(u+(parseInt(b.slice(i,i+2),16)-u)*t)})+')';
 const lighter=(c,t)=>'rgb('+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t)})+')';
 // The light runs along its way as the way changes: beam holds how far it has come. points[1..turns] are the squares it bounces in.
 function drawLight(x,beam,{points,turns,color,bad,open},time,now){
@@ -196,6 +198,7 @@ export class Drawing {
   constructor(board,canvas,kind){
     this.b=board;this.canvas=canvas;this.kind=kind;this.school=new School(this,skin);
     this.tick=0;this.selected=null;this.hint=null;this.hintAt=0;this.fills=[];
+    this.glow=null;
     this.beams=[];this.beats=new Map();
     this.motion=matchMedia('(prefers-reduced-motion: reduce)');
     this.flip=false;this.gutter=43;this.cap=kind?28:0;
@@ -353,6 +356,25 @@ export class Drawing {
       oval(x,u,v,6+boardInk,6+boardInk,line);oval(x,u,v,6,6,'#ffcf3f');oval(x,u-1.8,v-1.9,2.1,2.1,'rgba(255,255,255,.75)')
     }
   }
+  // The square to tap in the first lesson: the tile itself turns gold and back, as in the game.
+  show(q){this.glow=q&&{...q,at:performance.now(),bump:-1e9};this.draw()}
+  wiggle(){if(this.glow){this.glow.bump=performance.now();this.draw()}}
+  drawGlow(x,now){
+    const {c,jar,at,bump}=this.glow,p=this.p,night=dark(),B=this.b;
+    const phase=this.quiet?.82:.5+.5*Math.cos((now-at)*Math.PI*2/BEAT),b=(now-bump)/440,on=b>=0&&b<1;
+    const [a,d]=this.center(c),i=(c%B.w+Math.floor(c/B.w))&1,t=on?1:night?.34+.66*phase:.38+.62*phase;
+    x.save();x.translate(a,d);
+    if(on&&!this.quiet){const s=1+.05*Math.sin(b*Math.PI);x.rotate(.1*Math.sin(b*Math.PI*5)*(1-b));x.scale(s,s)}
+    rounded(x,-48.4,-48.4,96.8,96.8,16,mix(p.seam,'#b47b41',t));
+    rounded(x,-47,-47,94,94,14.6,mix(p.lip[i],'#efa742',t));
+    rounded(x,-47,-47,94,90.9,14.6,mix(p.glint[i],'#fffad2',t));
+    rounded(x,-47,-44.9,94,88.8,14.6,mix(p.cell[i],night?'#ffd259':'#ffe47a',t));
+    x.restore();
+    if(jar!=null){
+      const [u,v]=this.point(jar);
+      oval(x,u,v,33+1.1*phase,33+1.1*phase,'#ff728938','#8b2948',5.4);oval(x,u,v,33+1.1*phase,33+1.1*phase,null,'#ff7289',3.2)
+    }
+  }
   // One face per connected critter. Splits create a new face in place.
   destroy(){cancelAnimationFrame(this.tick);this.tick=0;this.run=null}
   draw(now=performance.now()){
@@ -369,6 +391,7 @@ export class Drawing {
       if(selected.hover)rounded(x,u-44,v-42.5,88,86,15,night?'#ffffff19':'#ffbd4024',night?'#fff8e752':p.seam+'72',1.9);
       else rounded(x,u-45,v-45,90,90,16,p.press,night?'#ffffff77':'#fff9ee',boardInk)
     };
+    const glow=!H&&this.glow;if(glow)this.drawGlow(x,now);
     if(!H&&selected?.c!=null)touch(selected.c);
     if(!H&&selected?.pin!=null)for(const [c] of r.jars.find(j=>j.p===selected.pin)?.fill||[])touch(c);
     // A hint tints its squares: gold to fill, rose for one to turn.
@@ -426,7 +449,8 @@ export class Drawing {
       x.restore()
     });
     const filling=this.drawFills(x,now);
-    const beating=t&&[...this.beats.values()].some(at=>now-at<700),asking=H&&since<1600;
+    if(glow?.hand)hand(x,this.center(glow.c),this.quiet?-1:now-glow.at);
+    const beating=t&&[...this.beats.values()].some(at=>now-at<700),asking=H&&since<1600||glow;
     if(t&&(moving||filling||growing||beating||this.school.cast.length||B.flies.length||asking)&&!this.paused){
       const interval=moving||filling||growing||beating||asking?0:now-this.school.last<3200?35:65;
       const frame=next=>{if(next-now>=interval)this.draw(next);else this.tick=requestAnimationFrame(frame)};
@@ -441,7 +465,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false){
   const data=resultInfo(key,record,again),m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=283'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=285'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}

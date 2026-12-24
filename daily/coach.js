@@ -1,7 +1,7 @@
-import {pieceCanvas} from './illustration.js?v=283';
+import {pieceCanvas} from './illustration.js?v=285';
 
-// The game's own cards. A first visit opens on the rules card. The first time a day brings a piece,
-// a card in the middle of the screen names it, as on the game's path. How to play holds the same words.
+// The game's own cards. The first time a day brings a piece, a card in the middle of the screen names it,
+// as on the game's path. How to play holds the same words. A first visit starts with a little lesson (lesson.js).
 // The rules are written like the pieces: a name, and a line under it where there is more to say.
 const RULES=[['Eat all the jam and avoid empty jars','Each number is how many scoops are left.'],
   ['Fill every square','Tap again to flip, once more to clear. Or swipe diagonally.'],['Don’t make a loop']];
@@ -56,15 +56,14 @@ export function tutorial(node,B){
   node.append(h,dl)
 }
 
-// One card at a time. The rules card waits for its button; on a first visit it also names the pieces on the day's board
-// (this.pieces), all on the one card. Later, one card holds every piece that is new that day (a list of them).
+// One card at a time. It holds every piece that is new that day (a list of them).
 // It leaves at Got it, Escape, or a tap on the dimmed board, which plays no square.
 export class Cards{
   constructor(onChange){
     this.queue=[];this.current=null;this.onChange=onChange;
     this.el=document.createElement('div');this.el.id='jcard';this.el.hidden=true;document.body.append(this.el);
     this.el.addEventListener('click',e=>{if(e.target.closest('.jc-go button'))this.done()});
-    document.addEventListener('pointerdown',e=>{if(this.current&&this.current!=='rules'&&(!e.target.closest('#jcard')||e.target.classList.contains('jc-dim'))){e.preventDefault();this.done()}},true);
+    document.addEventListener('pointerdown',e=>{if(this.current&&(!e.target.closest('#jcard')||e.target.classList.contains('jc-dim'))){e.preventDefault();this.done()}},true);
     document.addEventListener('keydown',e=>{
       if(!this.current)return;
       // The page behind the card stays out of reach while it is open.
@@ -77,8 +76,7 @@ export class Cards{
   get open(){return !!this.current}
   get blocking(){return !!this.current}
   show(list){
-    if(list.includes('rules'))this.queue.push('rules');
-    const fresh=list.filter(k=>k!=='rules');if(fresh.length)this.queue.push(fresh);
+    if(list.length)this.queue.push(list);
     if(!this.current)this.next()
   }
   clear(){this.queue=[];this.current=null;this.el.hidden=true;this.el.replaceChildren()}
@@ -97,34 +95,18 @@ export class Cards{
     const el=this.el,card=document.createElement('div');card.className='jc';
     const go=document.createElement('div');go.className='jc-go';
     const btn=document.createElement('button');btn.className='gold';btn.type='button';go.append(btn);
-    if(k==='rules'){
-      el.className='rules';
-      card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','jc-t');
-      const dim=document.createElement('div');dim.className='jc-dim';
-      const h=document.createElement('h2');h.id='jc-t';h.textContent='How to play';h.tabIndex=-1;
-      btn.textContent='Let’s play';
-      card.append(h,rulesList());
-      const today=PIECES.filter(([q])=>(this.pieces||[]).includes(q));this.pieces=null;
-      if(today.length){
-        card.append(document.createElement('hr'));
-        for(const [,img,name,line] of today)card.append(row(img,name,line))
-      }
-      card.append(go);el.replaceChildren(dim,card);el.hidden=false;
-      h.focus({preventScroll:true})
-    }else{
-      el.className='mech';card.tabIndex=-1;
-      const today=PIECES.filter(([q])=>k.includes(q));
-      card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',today.map(([,,name])=>name).join(', '));
-      card.classList.toggle('many',today.length>3);
-      const dim=document.createElement('div');dim.className='jc-dim';
-      for(const [,img,name,line] of today){
-        const r=document.createElement('div');r.className='jc-row';
-        const tx=document.createElement('div');tx.className='jc-tx';
-        const b=document.createElement('b');b.textContent=name;const w=document.createElement('span');w.textContent=line;
-        tx.append(b,w);r.append(pieceCanvas(img,62),tx);card.append(r)
-      }
-      btn.textContent='Got it';card.append(go);el.replaceChildren(dim,card);el.hidden=false;
-      card.focus({preventScroll:true})
+    el.className='mech';card.tabIndex=-1;
+    const today=PIECES.filter(([q])=>k.includes(q));
+    card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',today.map(([,,name])=>name).join(', '));
+    card.classList.toggle('many',today.length>3);
+    const dim=document.createElement('div');dim.className='jc-dim';
+    for(const [,img,name,line] of today){
+      const r=document.createElement('div');r.className='jc-row';
+      const tx=document.createElement('div');tx.className='jc-tx';
+      const b=document.createElement('b');b.textContent=name;const w=document.createElement('span');w.textContent=line;
+      tx.append(b,w);r.append(pieceCanvas(img,62),tx);card.append(r)
     }
+    btn.textContent='Got it';card.append(go);el.replaceChildren(dim,card);el.hidden=false;
+    card.focus({preventScroll:true})
   }
 }

@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=283';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=283';
+import {Drawing} from './illustration.js?v=285';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=285';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -10,6 +10,8 @@ export class Controls {
     this.stage=document.getElementById('stage');
     this.layoutMedia=matchMedia('(max-height:565px) and (min-aspect-ratio:6/5)');
     this.controller=new AbortController();
+    // While somebody learns, one square alone may answer (see lesson.js). Anything else calls bump.
+    this.only=-1;this.bump=null;
     const listen=(target,event,fn)=>target.addEventListener(event,fn,{signal:this.controller.signal});
     this.buttons={};
     const button=(pos,id)=>{
@@ -39,6 +41,7 @@ export class Controls {
     });
     this.fit();this.sync(false)
   }
+  held(c){if(this.only<0||c===this.only)return false;this.bump?.();return true}
   stop(el){if(this.at)this.at.tabIndex=-1;this.at=el;el.tabIndex=0}
   // The game's keys: arrows or W, A, S and D go from square to square, J to the jars and back. The first one shows the outline.
   // True when the key was for the board. Space and Enter on a square or jar are its button's own.
@@ -63,7 +66,7 @@ export class Controls {
       return far>1&&(jar?off<=far:off<1)?far+2*off:Infinity
     }));
     if(k===' '||k==='Enter')return false;
-    if(!jar)this.perform(()=>this.run.play([[+this.at.dataset.c,k==='/'?2:k==='\\'?1:0]]));
+    if(!jar&&!this.held(+this.at.dataset.c))this.perform(()=>this.run.play([[+this.at.dataset.c,k==='/'?2:k==='\\'?1:0]]));
     return true
   }
   destroy(){
@@ -106,7 +109,7 @@ export class Controls {
   }
   fit(){
     const dr=this.drawing;
-    dr.flip=this.layoutMedia.matches;
+    dr.flip=this.layoutMedia.matches&&this.b.w!==this.b.h;
     const field=this.field;
     // Decide from the viewport and the actual puzzle aspect ratio. The stage
     // itself changes height with the layout, so using it here would oscillate.
@@ -184,7 +187,7 @@ export class Controls {
     if(touched){this.sync();this.change()}else this.drawing.set(this.run,false)
   }
   activate(q,back=false){
-    if(!q||this.run.done)return;
+    if(!q||this.run.done||this.held(q.c))return;
     if(q.pin!=null){
       const j=this.run.view.jars.find(j=>j.p===q.pin);
       if(!j.fill.length){
@@ -219,6 +222,7 @@ export class Controls {
     const q=this.coords(e),back=e.button===2,hit=this.hit(q,back);
     if(!hit)return;
     e.preventDefault();
+    if(this.held(hit.c))return;
     this.targets.setPointerCapture(e.pointerId);
     this.g={id:e.pointerId,back,start:q,prev:q,anchor:q,cell:this.cell(q),first:this.cell(q),far:0,time:performance.now(),target:hit,drawn:new Map()};
     this.press(hit)
@@ -226,14 +230,14 @@ export class Controls {
   move(e){
     if(this.run.done)return;
     const g=this.g,q=this.coords(e);
-    if(!g){if(e.pointerType==='mouse')this.press(this.hit(q),true);return}
+    if(!g){if(e.pointerType==='mouse'){const at=this.hit(q);this.press(this.only<0||at?.c===this.only?at:null,true)}return}
     if(e.pointerId!==g.id)return;
     g.far=Math.max(g.far,Math.hypot(q[0]-g.start[0],q[1]-g.start[1]));
     const n=Math.min(120,Math.ceil(Math.hypot(q[0]-g.prev[0],q[1]-g.prev[1])*12));
     if(g.first>=0)for(let i=1;i<=n;i++){
       const pt=q.map((v,j)=>g.prev[j]+(v-g.prev[j])*i/n),c=this.cell(pt);
       if(c!==g.cell){g.cell=c;g.anchor=pt}
-      if(c<0||g.drawn.has(c))continue;
+      if(c<0||g.drawn.has(c)||this.only>=0&&c!==this.only)continue;
       const dx=pt[0]-g.anchor[0],dy=pt[1]-g.anchor[1],size=Math.hypot(dx,dy);
       if(size>=.31&&Math.min(Math.abs(dx),Math.abs(dy))>=.38*size){
         g.drawn.set(c,dx*dy>0?1:2);

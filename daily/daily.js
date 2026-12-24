@@ -1,14 +1,15 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=283';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=283';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=283';
-import {Controls} from './controls.js?v=283';
-import {tutorial,Cards,dayPieces} from './coach.js?v=283';
-import {share,prepare,picture,caption} from './share.js?v=283';
+import {loadArt,decorate,json,dark} from './illustration.js?v=285';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=285';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=285';
+import {Controls} from './controls.js?v=285';
+import {tutorial,Cards,dayPieces} from './coach.js?v=285';
+import {Lesson,lessonBoard} from './lesson.js?v=285';
+import {share,prepare,picture,caption} from './share.js?v=285';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
 const prefix='cj.daily.web.1.',memory=new Map(),cache=new Map();
-let calendarDate=today(),shapes,active,controls,run;
+let calendarDate=today(),shapes,active,controls,run,lesson=null;
 let sequence=0,loaded=false,saving=true,timer,noticeTimer,pendingAnswer,answer,visibleResult;
 const systemTheme=matchMedia('(prefers-color-scheme: dark)'),wide=matchMedia('(min-aspect-ratio: 1/1)');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,6 +43,13 @@ function firstVisit(archive){
   prefs.seenIntro=true;remember();
   return !returning
 }
+// Somebody new learns on a little board first. It waits for them until it is solved or skipped.
+function newcomer(){
+  if(prefs.lesson)return true;
+  const key=initial();
+  if(!available(key)||!firstVisit(read(key.id)))return false;
+  prefs.lesson=1;remember();return true
+}
 
 // Dialog focus restoration can trigger :focus-visible even after a tap.
 document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-keyboard'),true);
@@ -59,7 +67,7 @@ function notify(message,ms=2600) {
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=283")';
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=285")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -94,7 +102,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=283';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=285';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -148,6 +156,8 @@ window.addEventListener('pageshow',()=>{pause();renew()});
 function renew(){
   const day=today();
   if(!loaded||day===calendarDate)return false;
+  // The first lesson belongs to no day.
+  if(lesson){calendarDate=day;cache.clear();landscape();return false}
   // Never take a half-done puzzle away. It can be finished first, and its result leads on to the new day.
   if(run?.moved&&!run.done||run?.late){
     run.late=true;
@@ -208,10 +218,28 @@ function leave(){
   notify('');$('hint').hidden=true;$('announce').textContent='';
   hideBubble();quiet();cards.clear();seen=calm()
 }
+function teach(){
+  ++sequence;leave();landscape();
+  run=new Run(lessonBoard());
+  $('puzzle-date').hidden=true;$('skip').hidden=false;playfield.classList.add('lesson');
+  $('stage').setAttribute('aria-label','A little puzzle to learn on');
+  $('startup').hidden=true;playfield.hidden=false;
+  controls=new Controls($('grid'),run.B,run,'',changed,(text,q)=>q?bubble(text,q):notify(text));
+  lesson=new Lesson({run,controls,el:$('guide'),bubble,announce:text=>{$('announce').textContent=text},
+    won(){$('skip').style.visibility='hidden';$('actions').classList.add('ready');$('begin').hidden=false;$('begin').focus({preventScroll:true})}});
+  toolbar();pause()
+}
+function taught(){
+  if(!lesson)return;
+  lesson.destroy();lesson=null;delete prefs.lesson;remember();
+  playfield.classList.remove('lesson');$('actions').classList.remove('ready');$('begin').hidden=$('skip').hidden=true;$('skip').style.visibility='';$('puzzle-date').hidden=false;
+  route()
+}
+$('skip').onclick=$('begin').onclick=taught;
 
 // A word beside a square or a jar. It never takes a touch and leaves at the next one.
 let bubbleEl=null,bubbleTimer=0;
-function hideBubble(){clearTimeout(bubbleTimer);if(bubbleEl)bubbleEl.hidden=true}
+function hideBubble(){clearTimeout(bubbleTimer);if(bubbleEl)bubbleEl.hidden=true;lesson?.speakUp()}
 for(const evt of ['pointerdown','keydown'])document.addEventListener(evt,hideBubble,true);
 window.addEventListener('resize',hideBubble);
 // A number stays on one line with what it counts.
@@ -244,7 +272,7 @@ function bubble(text,q,ms=4200,spots=[]){
   const range=document.createRange();range.selectNodeContents(el.firstChild);
   const line=Math.max(...[...range.getClientRects()].map(r=>r.width)),box=getComputedStyle(el);
   el.style.width=Math.ceil(line+parseFloat(box.paddingLeft)+parseFloat(box.paddingRight))+1+'px';
-  const w=el.offsetWidth,h=el.offsetHeight,floor=Math.max(pad,stage.top+4);
+  const w=el.offsetWidth,h=el.offsetHeight,floor=lesson?lesson.roof:Math.max(pad,stage.top+4);
   let x=at.x,top=at.y-at.r-10-h,below=false,loose=false;
   const pts=spots.map(p=>controls.screen(p,26)),near=list=>list.sort((a,b)=>Math.abs(a.x-at.x)-Math.abs(b.x-at.x))[0];
   const over=pts.length&&near(pts.filter(p=>p.y-Math.min(...pts.map(p=>p.y))<1)),under=pts.length&&near(pts.filter(p=>Math.max(...pts.map(p=>p.y))-p.y<1));
@@ -359,6 +387,11 @@ function toolbar(){
 function changed(kind){
   pendingAnswer?.terminate();pendingAnswer=null;
   dismiss();notify('');toolbar();save();
+  if(lesson){
+    lesson.turn(kind);
+    if(run.done)timer=setTimeout(()=>lesson?.finish(),motion.matches?900:Math.max(900,controls.drawing.school.finale)+260);
+    return
+  }
   if(run.done){
     chime(run.finish.gold?[523,659,784,1047]:[523,659,784]);
     // Let the win run out across the board, and the last octopus settle in its jar.
@@ -374,7 +407,7 @@ for(const [name,n] of [['undo',-1],['redo',1],['clear',0]]){
   }
 }
 function suggest(){
-  if(!run||run.done)return;
+  if(!run||run.done||lesson?.hint())return;
   if(!answer){
     const start=run;
     const show=solution=>{
@@ -386,7 +419,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=283',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=285',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -444,12 +477,11 @@ async function enter({redirected=false}={}){
       // (a tap on a jar with a mistake at it: three times, then the shake is enough, as in the game)
       (text,q,kind)=>{if(kind&&!early(kind))return;q?bubble(text,q):notify(text)});
     toolbar();
-    // A first visit opens on one card with the rules and the day's pieces; later, a card for each piece that hasn't had one.
-    const first=firstVisit(archive),fresh=finished?[]:dayPieces(run.B).filter(k=>!prefs.cards[k]);
-    if(first||fresh.length){
-      if(first)prefs.cards.rules=1;
+    // One card for the pieces that haven't had one.
+    const fresh=finished?[]:dayPieces(run.B).filter(k=>!prefs.cards[k]);
+    if(fresh.length){
       for(const k of fresh)prefs.cards[k]=1;
-      remember();if(first){cards.pieces=fresh;cards.show(['rules'])}else cards.show(fresh)
+      remember();cards.show(fresh)
     }
     pause();
     if(finished){
@@ -501,7 +533,7 @@ $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=283" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=285" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
@@ -528,7 +560,7 @@ function route(){
   const key=parseLink(location.search);
   return enter({redirected:key!==null&&!available(key)})
 }
-window.addEventListener('popstate',()=>{if(loaded)route()});
+window.addEventListener('popstate',()=>{if(loaded&&!lesson)route()});
 function loadError(){
   leave();$('startup').hidden=false;playfield.hidden=true;
   const retry=document.createElement('button');retry.textContent='Try again';retry.className='gold';retry.onclick=()=>location.reload();
@@ -540,7 +572,7 @@ async function start(){
     // Fetch today's puzzle alongside the board artwork.
     calendarDate=today();
     [shapes]=await Promise.all([json('shapes.json'),loadArt(),loadWeek(clampWeek(calendarDate))]);
-    decorate(document);loaded=true;await route()
+    decorate(document);loaded=true;if(newcomer())teach();else await route()
   }catch{loadError()}
 }
 start();
