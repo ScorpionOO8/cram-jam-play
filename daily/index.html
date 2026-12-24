@@ -2,77 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#78bcca">
 <meta name="description" content="A fresh Cram Jam puzzle every day. Help the octopi eat all the jam, and don’t make a loop. Free in your browser.">
 <meta property="og:title" content="Cram Jam Daily">
 <meta property="og:description" content="Can you solve today’s puzzle? Play in your browser.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://scorpionoo8.github.io/cram-jam-play/daily/img/social.png?v=285">
+<meta property="og:url" content="https://cramjamgame.com/">
+<meta property="og:image" content="https://cramjamgame.com/img/social.png?v=286">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Cram Jam Daily</title>
-<link rel="icon" type="image/png" href="img/ollie0.png?v=285">
-<link rel="apple-touch-icon" href="img/ollie1.png?v=285">
-<link rel="preload" href="../cramjam-font-800-latin.woff2" as="font" crossorigin>
-<link rel="preload" href="img/pieces.webp?v=285" as="image">
-<link rel="stylesheet" href="../cramjam-fonts.css">
-<link rel="stylesheet" href="daily.css?v=285">
-<link rel="stylesheet" href="compose.css">
-<script type="module" src="daily.js?v=285"></script>
+<link rel="canonical" href="https://cramjamgame.com/">
+<script src="go.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=https://cramjamgame.com/"></noscript>
 </head>
-<body>
-<div id="country" aria-hidden="true"></div>
-<div class="startup" id="startup">
-  <img class="wordmark" src="img/logo.png" alt="Cram Jam">
-  <div class="loading" role="status">Opening Daily…</div>
-  <noscript>This puzzle needs JavaScript to play.</noscript>
-</div>
-<main id="playfield" hidden>
- <header class="game-head">
-  <time id="puzzle-date"></time>
-  <button id="skip" class="pill" hidden>Skip</button>
-  <h1><img class="wordmark" src="img/logo.png" alt="Cram Jam Daily"></h1>
-  <div class="icon-group">
-    <button id="learn" class="pill turquoise" data-icon="help" data-label="Help" data-open="tutorial" aria-haspopup="dialog"></button>
-  </div>
- </header>
- <div id="guide" hidden></div>
- <section id="stage" aria-label="Puzzle">
-  <div id="surface">
-   <canvas id="grid" aria-hidden="true"></canvas>
-   <div id="targets" role="group" aria-label="Puzzle squares and jars. Arrow keys move, Space taps, and J goes to the jars and back."></div>
-  </div>
- </section>
- <nav id="actions" aria-label="Board tools">
-  <div id="hint" role="status" hidden><span id="advice"></span><button data-icon="close" id="dismiss" aria-label="Dismiss hint"></button></div>
-  <button id="clear" class="pink"><span data-icon="clear"></span>Clear</button>
-  <button id="undo" class="blue"><span data-icon="undo"></span>Undo</button>
-  <button id="redo" class="blue"><span data-icon="redo"></span>Redo</button>
-  <button id="clue" class="yellow"><span data-icon="hint"></span>Hint</button>
-  <button id="begin" class="gold" hidden>Play today’s puzzle</button>
- </nav>
-</main>
-<div id="snack" role="status" hidden></div>
-<div class="sr" aria-live="polite" id="announce"></div>
-<dialog id="sheet" aria-labelledby="sheet-title">
- <header class="sheet-head"><h2 id="sheet-title"></h2><button id="close">Done</button></header>
- <div id="content"></div>
-</dialog>
-<dialog id="result" closedby="none" aria-label="Your result">
- <div class="postcard">
-  <div id="card" tabindex="-1" autofocus role="group"></div>
-  <p id="first" hidden></p>
-  <p id="unlock"><span data-icon="time"></span>Next puzzle in <span id="countdown" role="timer"></span></p>
-  <button id="newday" hidden>Play today’s puzzle</button>
- </div>
- <div class="actions">
-   <button id="share" class="turquoise"><span data-icon="share"></span>Share</button>
-   <button id="get-app" class="gold" aria-haspopup="dialog"><img src="img/ollie0.png?v=285" alt="">Get the app</button>
- </div>
-</dialog>
-</body>
+<body><p><a href="https://cramjamgame.com/">Play today’s Cram Jam</a></p></body>
 </html>

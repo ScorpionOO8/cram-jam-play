@@ -8,11 +8,8 @@ game, site, codefile = map(pathlib.Path, sys.argv[1:4])
 code = codefile.read_text().strip()
 data = game.read_bytes()
 assert len(code) >= 16 and b'var SRC=' in data and data.strip().endswith(b'</html>')
-# This page's copy of the game shares Daily links to the Daily page that lives beside it (the daily folder).
-# The game file itself keeps its own link, so it can go back to the main channel unchanged.
-OWN, HERE = b'https://cj-delivery-k8q7vd.humble-koi-4850.chatgpt.site/daily/?', b'https://scorpionoo8.github.io/cram-jam-play/daily/?'
-assert data.count(OWN) == 1
-data = data.replace(OWN, HERE)
+# Daily links shared from the game go to the website's own address (since v285), never to a GitHub one.
+assert data.count(b'https://cramjamgame.com/?') == 1 and b'github.io' not in data
 build = int(time.time())
 key = PBKDF2HMAC(hashes.SHA256(), 32, b'cramjam-play-v1', 200000).derive(code.encode())
 nonce = os.urandom(12); aad = f'cramjam-play:{build}'.encode()
